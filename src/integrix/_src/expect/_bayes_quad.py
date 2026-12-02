@@ -20,6 +20,7 @@ import jax.scipy.linalg as jsl
 import lineax as lx
 import numpy as np
 from functax.quad import gauss_legendre, sphere_gauss_legendre
+from jax.core import Tracer
 from jaxtyping import Array, Float
 
 from integrix._src.expect._expectation import Expectation
@@ -107,6 +108,23 @@ class _Chart(NamedTuple):
     to_chart: Callable[[Array], Array]
 
 
+def _safe_sqrt(squared: Float[Array, ""]) -> Float[Array, ""]:
+    """√max(s, 0) with a zero gradient where s ≤ 0.
+
+    The plain square root has an infinite derivative at zero, so an error
+    that is exactly zero (a rule that matches an empirical measure) would
+    give a NaN gradient; the inactive branch takes √1 instead.
+
+    Args:
+        squared: The squared error s, which round-off can make negative.
+
+    Returns:
+        The error √s where s > 0, and 0 elsewhere.
+    """
+    positive = squared > 0.0
+    return jnp.where(positive, jnp.sqrt(jnp.where(positive, squared, 1.0)), 0.0)
+
+
 def _gram(
     kernel: KernelLike,
     left: Float[Array, "row dim"],
@@ -129,7 +147,7 @@ def _gram(
     return jax.vmap(row)(left)
 
 
-def _base_rule(rule: object) -> tuple[np.ndarray, np.ndarray]:
+def _base_rule(rule: object) -> tuple[Array, Array]:
     """The nodes and weights of a one-dimensional rule on [−1, 1].
 
     Args:
@@ -137,22 +155,34 @@ def _base_rule(rule: object) -> tuple[np.ndarray, np.ndarray]:
             for 32-point Gauss–Legendre.
 
     Returns:
-        The nodes and weights as host arrays.
+        The nodes and weights as JAX arrays, traced if the rule is.
 
     Raises:
         ValidationError: If the rule is not one-dimensional or its weights
-            do not sum to 2, the length of [−1, 1].
+            do not sum to 2, the length of [−1, 1], to within 100 ε of
+            their dtype; the sum is checked only when the weights are concrete.
     """
     if rule is None:
         rule = gauss_legendre(32)
-    nodes = np.asarray(getattr(rule, "nodes", None))
-    weights = np.asarray(getattr(rule, "weights", None))
+    nodes = getattr(rule, "nodes", None)
+    weights = getattr(rule, "weights", None)
+    if nodes is None or weights is None:
+        raise ValidationError(
+            "'rule' must be a one-dimensional rule with 'nodes' and 'weights' "
+            f"on [-1, 1], got {type(rule).__name__}"
+        )
+    nodes = jnp.asarray(nodes)
+    weights = jnp.asarray(weights)
     if nodes.ndim != 1 or nodes.shape != weights.shape:
         raise ValidationError(
             "'rule' must be a one-dimensional rule with 'nodes' and 'weights' "
             f"on [-1, 1], got {type(rule).__name__}"
         )
-    if abs(float(weights.sum()) - 2.0) > 1e-8:
+    if isinstance(weights, Tracer):
+        return nodes, weights
+    # A float32 rule's sum is off by a few ulps, so the tolerance scales with ε.
+    tolerance = max(1e-8, 100 * float(jnp.finfo(weights.dtype).eps))
+    if abs(float(weights.sum()) - 2.0) > tolerance:
         raise ValidationError(
             "'rule' must be a rule on [-1, 1] (weights summing to 2), got a "
             f"weight sum of {float(weights.sum())}"
@@ -164,7 +194,7 @@ def _tensor_rule(
     lower: Float[Array, " dim"],
     upper: Float[Array, " dim"],
     split: Float[Array, " dim"],
-    base: tuple[np.ndarray, np.ndarray],
+    base: tuple[Array, Array],
 ) -> tuple[Float[Array, "point dim"], Float[Array, " point"]]:
     """The base rule on [l_d, s_d] and [s_d, u_d], tensored over dimensions.
 
@@ -213,7 +243,7 @@ def _tensor_rule(
     return points, einx.prod("[dim] point", point_weights)
 
 
-def _chart(measure: Measure, base: tuple[np.ndarray, np.ndarray]) -> _Chart:
+def _chart(measure: Measure, base: tuple[Array, Array]) -> _Chart:
     """Write a Gaussian or a box measure as a density on a box.
 
     Args:
@@ -283,7 +313,7 @@ def _chart(measure: Measure, base: tuple[np.ndarray, np.ndarray]) -> _Chart:
 def _chart_means(
     kernel: KernelLike,
     chart: _Chart,
-    base: tuple[np.ndarray, np.ndarray],
+    base: tuple[Array, Array],
     splits: Float[Array, "node dim"],
     nodes: Float[Array, "node dim"],
 ) -> Float[Array, " node"]:
@@ -674,7 +704,7 @@ def bayes_quad(
     variance = posterior_cov.as_matrix()[0, 0]
     return Expectation(
         value=posterior_mean[0],
-        standard_error=jnp.sqrt(jnp.maximum(variance, 0.0)),
+        standard_error=_safe_sqrt(variance),
         n_samples=count,
     )
 
@@ -736,4 +766,4 @@ def rule_error(
     # 2 wᵀ z
     cross = 2.0 * einx.dot("node, node ->", weights, means)
     squared = prior_variance - cross + quadratic
-    return jnp.sqrt(jnp.maximum(squared, 0.0))
+    return _safe_sqrt(squared)

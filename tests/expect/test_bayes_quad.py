@@ -372,6 +372,31 @@ def test_jit_matches_eager():
     assert jnp.allclose(eager.standard_error, jitted.standard_error, rtol=1e-10)
 
 
+def test_traced_rule_matches_eager():
+    rule = gauss_legendre(16)
+    values = jnp.array([0.3, -0.2, 0.5, 1.0])
+
+    def run(nodes, weights):
+        traced = eqx.tree_at(lambda r: (r.nodes, r.weights), rule, (nodes, weights))
+        return bayes_quad(Matern52(), _BOX_1D, _NODES_1D, values, rule=traced)
+
+    eager = run(rule.nodes, rule.weights)
+    jitted = jax.jit(run)(rule.nodes, rule.weights)
+    assert jnp.allclose(eager.value, jitted.value, rtol=1e-12)
+    assert jnp.allclose(eager.standard_error, jitted.standard_error, rtol=1e-10)
+
+
+def test_zero_error_has_zero_gradient():
+    cloud = Empirical(jnp.array([[0.4]]))
+
+    def error(variance):
+        kernel = RBF(variance=variance)
+        return rule_error(kernel, cloud, jnp.array([[0.4]]), jnp.array([1.0]))
+
+    assert float(error(1.3)) == 0.0
+    assert float(jax.grad(error)(1.3)) == 0.0
+
+
 @pytest.mark.slow
 @pytest.mark.parametrize("measure", [_BOX_1D, _GAUSSIAN_1D], ids=["box", "gauss"])
 def test_grad_matches_finite_differences(measure):
