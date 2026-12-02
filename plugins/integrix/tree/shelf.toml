@@ -84,12 +84,23 @@ title = "Kernel means"
 role = "primitive"
 unit = "integrals"
 skill = "quadrature-and-expectations-with-integrix"
-covers = "integrals of a kernel against a measure: the kernel expectations Ψ₀, Ψ₁ and Ψ₂ of an uncertain Gaussian input, from a closed form or a gaussx rule"
+covers = "integrals of a kernel against a measure (a box, a weighted box, a sphere, samples or a Gaussian): kernel means, the initial error, the kernel-mean protocol of closed forms, and the kernel expectations Ψ₀, Ψ₁ and Ψ₂ of an uncertain Gaussian input"
 names = [
-    "integrix.expect.AnalyticalPsiStatistics",
-    "integrix.expect.compute_psi_statistics",
-    "integrix.expect.kernel_expectations",
+    "integrix.expect.AnalyticalPsiStatistics", "integrix.expect.Box",
+    "integrix.expect.Empirical", "integrix.expect.KernelLike",
+    "integrix.expect.Sphere", "integrix.expect.WeightedBox",
+    "integrix.expect.compute_psi_statistics", "integrix.expect.initial_error",
+    "integrix.expect.kernel_expectations", "integrix.expect.kernel_mean",
 ]
+
+[[entries]]
+file = "bayesian-quadrature"
+title = "Bayesian quadrature"
+role = "strategy"
+unit = "integrals"
+skill = "quadrature-and-expectations-with-integrix"
+covers = "an integral from a few expensive evaluations with a posterior standard deviation, and the worst-case error of any rule against a measure"
+names = ["integrix.expect.bayes_quad", "integrix.expect.rule_error"]
 
 [[entries]]
 file = "errors-and-installs"
