@@ -31,3 +31,9 @@
 ## Methane plumes
 
 14. Varon, D. J., et al. (2018). Quantifying methane point sources from fine-scale satellite observations of atmospheric methane plumes. *Atmospheric Measurement Techniques* 11, 5673–5686. The integrated mass enhancement and cross-sectional flux methods (chapter 13).
+
+## Probabilistic ODE solvers
+
+15. Schober, M., Särkkä, S., & Hennig, P. (2019). A probabilistic model for the numerical solution of initial value problems. *Statistics and Computing* 29(1), 99–122. The ODE filter under an integrated Wiener prior (chapter 7).
+16. Krämer, N., & Hennig, P. (2024). Stable implementation of probabilistic ODE solvers. *Journal of Machine Learning Research* 25(111), 1–29. Square-root steps, the preconditioned prior and Taylor-mode initial derivatives (chapter 7).
+17. Bosch, N., Hennig, P., & Tronarp, F. (2021). Calibrated adaptive probabilistic ODE solvers. *AISTATS*, PMLR 130, 3466–3474. Maximum-likelihood and dynamic calibration of the prior's scale (chapter 7).
