@@ -16,7 +16,6 @@ import einx
 import gaussx
 import jax
 import jax.numpy as jnp
-import jax.scipy.linalg as jsl
 import lineax as lx
 import numpy as np
 from functax.quad import gauss_legendre, sphere_gauss_legendre
@@ -275,10 +274,11 @@ def _chart(measure: Measure, base: tuple[Array, Array]) -> _Chart:
             return jnp.exp(-0.5 * squared) / (2.0 * jnp.pi) ** (dim / 2)
 
         def to_chart(x: Float[Array, "node dim"]) -> Float[Array, "node dim"]:
-            # ξ = L⁻¹ (x − μ)
-            centred = einx.subtract("node dim, dim -> dim node", x, mean)
-            whitened = jsl.solve_triangular(factor, centred, lower=True)
-            return einx.id("dim node -> node dim", whitened)
+            # ξ = L⁻¹ (x − μ), one triangular solve per node
+            centred = einx.subtract("node dim, dim -> node dim", x, mean)
+            lower = lx.MatrixLinearOperator(factor, lx.lower_triangular_tag)
+            whiten = lambda c: lx.linear_solve(lower, c, lx.Triangular()).value
+            return jax.vmap(whiten)(centred)
 
         return _Chart(-bound, bound, to_points, density, to_chart)
 

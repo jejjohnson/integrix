@@ -442,3 +442,13 @@ def test_validation():
         Empirical(jnp.zeros(3))
     with pytest.raises((ValidationError, TypeCheckError), match="'radius'"):
         Sphere(jnp.ones(2))
+
+
+@pytest.mark.parametrize(
+    "weights",
+    [jnp.zeros(2), jnp.array([1.0, -0.5]), jnp.array([1.0, jnp.nan])],
+    ids=["zero-sum", "negative", "nan"],
+)
+def test_empirical_rejects_invalid_weights(weights):
+    with pytest.raises(Exception, match="'weights' must be finite"):
+        Empirical(jnp.zeros((2, 1)), weights)

@@ -138,6 +138,9 @@ class Empirical(eqx.Module):
     Raises:
         ValidationError: If ``samples`` is not (S, D) or ``weights`` is not
             (S,).
+        EquinoxRuntimeError: If ``weights`` has a negative or non-finite
+            entry or sums to zero (checked with ``eqx.error_if``, so the check
+            holds under ``jit``).
 
     Examples:
         >>> import jax.numpy as jnp
@@ -150,11 +153,22 @@ class Empirical(eqx.Module):
     weights: Float[Array, " sample"] = eqx.field(default=None)
 
     def __post_init__(self) -> None:
-        """Fill in equal weights when none are given."""
+        """Fill in equal weights when none are given, and check given ones."""
         if self.weights is None:
             self.weights = jnp.ones(self.samples.shape[:1], self.samples.dtype)
-        else:
-            self.weights = jnp.asarray(self.weights)
+            return
+        weights = jnp.asarray(self.weights)
+        # A probability measure needs finite wₛ ≥ 0 with ∑ wₛ > 0.
+        invalid = ~(
+            jnp.all(jnp.isfinite(weights))
+            & jnp.all(weights >= 0)
+            & (jnp.sum(weights) > 0)
+        )
+        self.weights = eqx.error_if(
+            weights,
+            invalid,
+            "'weights' must be finite and non-negative with a positive sum",
+        )
 
     def __check_init__(self) -> None:
         """Check the shapes of the atoms and their weights."""
