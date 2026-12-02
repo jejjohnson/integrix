@@ -561,8 +561,8 @@ jax = [
 
 [[package]]
 name = "gaussx"
-version = "0.6.12"
-source = { git = "https://github.com/jejjohnson/gaussx?rev=v0.6.12#1adbf077f6fdf8b19a3f8484c9dc8781b515ee1d" }
+version = "0.8.5"
+source = { git = "https://github.com/jejjohnson/gaussx?rev=v0.8.5#1f04938d32e167721ff6123369f94e9b7f3e7f15" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -708,7 +708,7 @@ wheels = [
 
 [[package]]
 name = "integrix"
-version = "0.0.12"
+version = "0.0.13"
 source = { editable = "." }
 dependencies = [
     { name = "diffrax" },
@@ -762,7 +762,7 @@ requires-dist = [
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax?rev=v0.0.15" },
-    { name = "gaussx", git = "https://github.com/jejjohnson/gaussx?rev=v0.6.12" },
+    { name = "gaussx", git = "https://github.com/jejjohnson/gaussx?rev=v0.8.5" },
     { name = "jax", specifier = ">=0.10" },
     { name = "jaxlib", specifier = ">=0.10" },
     { name = "jaxtyping", specifier = ">=0.3" },

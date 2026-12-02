@@ -79,6 +79,19 @@ names = [
 ]
 
 [[entries]]
+file = "kernel-means"
+title = "Kernel means"
+role = "primitive"
+unit = "integrals"
+skill = "quadrature-and-expectations-with-integrix"
+covers = "integrals of a kernel against a measure: the kernel expectations Ψ₀, Ψ₁ and Ψ₂ of an uncertain Gaussian input, from a closed form or a gaussx rule"
+names = [
+    "integrix.expect.AnalyticalPsiStatistics",
+    "integrix.expect.compute_psi_statistics",
+    "integrix.expect.kernel_expectations",
+]
+
+[[entries]]
 file = "errors-and-installs"
 title = "Errors, the version and what to install"
 role = "setup"
