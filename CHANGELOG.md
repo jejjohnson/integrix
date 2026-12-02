@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.14](https://github.com/jejjohnson/integrix/compare/v0.0.13...v0.0.14) (2026-12-02)
+
+
+### Features
+
+* **expect:** bayes_quad returns an integral with a posterior standard deviation ([#127](https://github.com/jejjohnson/integrix/issues/127)) ([e13d871](https://github.com/jejjohnson/integrix/commit/e13d8711046c559c48f41e64b449e3b2a5914c12)), closes [#122](https://github.com/jejjohnson/integrix/issues/122)
+* **expect:** the Gaussian kernel expectations move in from gaussx ([#125](https://github.com/jejjohnson/integrix/issues/125)) ([494ebed](https://github.com/jejjohnson/integrix/commit/494ebedc7d67c75883312a8536fffa59a1c28a58)), closes [#121](https://github.com/jejjohnson/integrix/issues/121)
+
 ## [0.0.13](https://github.com/jejjohnson/integrix/compare/v0.0.12...v0.0.13) (2026-11-27)
 
 
