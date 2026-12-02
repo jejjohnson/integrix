@@ -6,8 +6,9 @@ a sampler; `qmc` averages over randomly shifted Sobol or Halton points;
 `importance` reweights draws from a proposal. `log_gauss_hermite` and
 `log_simpson` return log-integrals for heavy-tailed integrands that underflow.
 `effective_sample_size` and `pareto_smoothed_log_weights` diagnose importance
-weights. integrix averages; sampling from a posterior stays in NumPyro and
-pyrox.
+weights. `kernel_expectations` and `compute_psi_statistics` integrate a
+kernel against a Gaussian input, the Ψ statistics of uncertain-input GPs.
+integrix averages; sampling from a posterior stays in NumPyro and pyrox.
 """
 
 from __future__ import annotations
@@ -22,13 +23,21 @@ from integrix._src.expect._expectation import (
     monte_carlo,
     qmc,
 )
+from integrix._src.expect._kernel_expectations import (
+    AnalyticalPsiStatistics,
+    compute_psi_statistics,
+    kernel_expectations,
+)
 from integrix._src.expect._log import log_gauss_hermite, log_simpson
 
 
 __all__ = [
+    "AnalyticalPsiStatistics",
     "Expectation",
+    "compute_psi_statistics",
     "effective_sample_size",
     "importance",
+    "kernel_expectations",
     "log_gauss_hermite",
     "log_simpson",
     "monte_carlo",

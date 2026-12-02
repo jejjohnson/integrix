@@ -36,7 +36,7 @@ dependencies = [
     # 0.0.15 is pinned so that tracerax, which bins with functax#168, #169 and
     # #182, resolves the same functax as integrix.
     "functax[jax] @ git+https://github.com/jejjohnson/functax@v0.0.15",
-    "gaussx @ git+https://github.com/jejjohnson/gaussx@v0.6.12",
+    "gaussx @ git+https://github.com/jejjohnson/gaussx@v0.8.5",
 ]
 
 [project.urls]
