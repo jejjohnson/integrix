@@ -25,6 +25,7 @@ from jaxtyping import Array, Float
 from integrix._src.expect._expectation import Expectation
 from integrix._src.expect._kernel_expectations import AnalyticalPsiStatistics
 from integrix._src.expect._measures import Box, Empirical, Sphere, WeightedBox
+from integrix._src.rule._rule import integrate
 from integrix.exceptions import ValidationError
 
 
@@ -269,7 +270,7 @@ def _chart(measure: Measure, base: tuple[np.ndarray, np.ndarray]) -> _Chart:
     # Z = ∫ ρ dx over the box, by the same rule split at the centre
     points, weights = _tensor_rule(lower, upper, 0.5 * (lower + upper), base)
     densities = jax.vmap(measure.density)(points)
-    normaliser = einx.dot("point, point ->", weights, densities)
+    normaliser = integrate(weights, densities).value
     return _Chart(
         lower,
         upper,
@@ -305,8 +306,8 @@ def _chart_means(
         # wₚ dΠ/dξ(ξₚ)
         masses = weights * chart.density(xi)
         values = jax.vmap(lambda x: kernel.pairwise(x, node))(chart.to_points(xi))
-        # zₙ = ∑ₚ wₚ ρ(ξₚ) k(x(ξₚ), xₙ)
-        return einx.dot("point, point ->", masses, values)
+        # zₙ = ∑ₚ wₚ ρ(ξₚ) k(x(ξₚ), xₙ), summed pairwise
+        return integrate(masses, values).value
 
     return jax.lax.map(one, (splits, nodes), batch_size=_BATCH_SIZE)
 
@@ -479,10 +480,8 @@ def kernel_mean(
     atoms = _atoms(measure, rule)
     if atoms is not None:
         points, weights = atoms
-        # zₙ = ∑ₚ wₚ k(xₚ, xₙ)
-        return einx.dot(
-            "atom, atom node -> node", weights, _gram(kernel, points, nodes)
-        )
+        # zₙ = ∑ₚ wₚ k(xₚ, xₙ), summed pairwise over the atoms
+        return integrate(weights, _gram(kernel, points, nodes), axis=0).value
 
     base = _base_rule(rule)
     chart = _chart(measure, base)
@@ -553,8 +552,8 @@ def initial_error(
     # vₚ dΠ/dξ(ξₚ)
     outer_masses = outer_weights * chart.density(outer)
     inner = _chart_means(kernel, chart, base, outer, chart.to_points(outer))
-    # ∬ k dΠ dΠ = ∑ₚ vₚ z(xₚ)
-    return einx.dot("point, point ->", outer_masses, inner)
+    # ∬ k dΠ dΠ = ∑ₚ vₚ z(xₚ), summed pairwise
+    return integrate(outer_masses, inner).value
 
 
 def _moments(
