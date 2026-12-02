@@ -14,7 +14,8 @@ matrix-free IMEX solve, its step control and the explicit CFL bound.
 it at departure points that `departure_points` integrates along the flow.
 `SampledPath` makes sampled data a diffrax path, to force an ODE or drive a CDE.
 `DiffraxForwardModel` is one diffrax solve as a forward model, for an
-assimilation cycle or a filter.
+assimilation cycle or a filter. `taylor_coefficients` gives an
+initial-value problem's first q derivatives by Taylor mode.
 """
 
 from __future__ import annotations
@@ -61,6 +62,7 @@ from integrix._src.march._split_explicit import (
     split_explicit_step,
 )
 from integrix._src.march._steps import count_steps, step_lengths
+from integrix._src.march._taylor import taylor_coefficients
 
 
 # Plain sorted() order, which tests/test_public_api.py checks; ruff's RUF022
@@ -101,4 +103,5 @@ __all__ = [  # noqa: RUF022
     "split_explicit_step",
     "stable_step",
     "step_lengths",
+    "taylor_coefficients",
 ]
