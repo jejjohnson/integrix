@@ -72,16 +72,23 @@ def test_mean_converges_one_order_above_the_prior(order, linearisation):
 # --- the probdiffeq oracle ---
 
 
-def _probdiffeq(linearisation, calibration, strategy, x0, dt, n_steps, order):
-    """probdiffeq's dense solver, with the means and stds of steps 1, …, N."""
+def _probdiffeq(
+    linearisation, calibration, strategy, covariance, x0, dt, n_steps, order
+):
+    """probdiffeq's solver, with the means and stds of steps 1, …, N."""
     pdq = pytest.importorskip("probdiffeq.probdiffeq")
     ivpsolve = pytest.importorskip("probdiffeq.ivpsolve")
     ode = pdq.ode(
         lambda y, *, t: _lorenz63(t, y, None), jacobian=pdq.jacobian_materialize()
     )
     tcoeffs, _ = pdq.jetexpand_ode_unroll(num=order)(ode, [x0], t=0.0)
-    ssm = pdq.state_space_model_dense()
-    prior = ssm.prior_wiener_integrated(tcoeffs, output_scale=jnp.ones(3))
+    ssm, output_scale = {
+        "dense": (pdq.state_space_model_dense, jnp.ones(3)),
+        "isotropic": (pdq.state_space_model_isotropic, jnp.ones(())),
+        "blockdiag": (pdq.state_space_model_blockdiag, jnp.ones(3)),
+    }[covariance]
+    ssm = ssm()
+    prior = ssm.prior_wiener_integrated(tcoeffs, output_scale=output_scale)
     constraint = {"ek0": ssm.constraint_ode_ts0, "ek1": ssm.constraint_ode_ts1}[
         linearisation
     ](ode)
@@ -103,28 +110,40 @@ def _probdiffeq(linearisation, calibration, strategy, x0, dt, n_steps, order):
     solution = ivpsolve.solve_fixed_grid(solver=solver)(prior, grid=grid)
     # [x; ẋ; …] per step, derivative first, as ODEFilterState stacks them
     mean = jnp.hstack([m[1:] for m in solution.u.mean])
-    std = jnp.hstack([s[1:] for s in solution.u.std])
+    # the isotropic form has one std per derivative, shared by the dimensions
+    stds = [s[1:] for s in solution.u.std]
+    stds = [
+        s if s.ndim == 2 else einx.multiply("time, d -> time d", s, jnp.ones(3))
+        for s in stds
+    ]
+    std = jnp.hstack(stds)
     return mean, std
 
 
 ORACLE_CASES = [
-    # EK1 on the standard step, EK0 on a smaller one (it diverges at 0.025)
-    ("ek1", 0.025, 40),
-    ("ek0", 0.002, 100),
+    # EK1 on the standard step, EK0 on a smaller one (it diverges at 0.025);
+    # probdiffeq's isotropic and block-diagonal ODE constraints are EK0 only
+    ("ek1", "dense", 0.025, 40),
+    ("ek0", "dense", 0.002, 100),
+    ("ek0", "isotropic", 0.002, 100),
+    ("ek0", "blockdiag", 0.002, 100),
 ]
 
 
-def _assert_matches_oracle(linearisation, calibration, strategy, dt, n_steps):
+def _assert_matches_oracle(
+    linearisation, calibration, strategy, dt, n_steps, covariance="dense"
+):
     order = 3
     x0 = jnp.array([1.0, 1.0, 1.0])
     ref_mean, ref_std = _probdiffeq(
-        linearisation, calibration, strategy, x0, dt, n_steps, order
+        linearisation, calibration, strategy, covariance, x0, dt, n_steps, order
     )
     solver = ODEFilter(
         num_derivatives=order,
         linearisation=linearisation,
         calibration=calibration,
         strategy=strategy,
+        covariance=covariance,
     )
     posterior = _posterior(solver, _lorenz63, x0, dt, n_steps)
     # each coefficient against its own size: x⁽³⁾ runs to 10⁵, x to 10
@@ -145,11 +164,99 @@ def test_matches_probdiffeq_on_lorenz63():
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize(("linearisation", "dt", "n_steps"), ORACLE_CASES)
+@pytest.mark.parametrize(("linearisation", "covariance", "dt", "n_steps"), ORACLE_CASES)
 @pytest.mark.parametrize("calibration", ["none", "mle", "dynamic"])
 @pytest.mark.parametrize("strategy", ["filter", "smoother"])
-def test_matches_probdiffeq_grid(linearisation, dt, n_steps, calibration, strategy):
-    _assert_matches_oracle(linearisation, calibration, strategy, dt, n_steps)
+def test_matches_probdiffeq_grid(
+    linearisation, covariance, dt, n_steps, calibration, strategy
+):
+    _assert_matches_oracle(
+        linearisation, calibration, strategy, dt, n_steps, covariance=covariance
+    )
+
+
+# --- covariance forms ---
+
+
+@pytest.mark.parametrize("calibration", ["none", "mle", "dynamic"])
+def test_isotropic_is_dense_ek0(calibration):
+    # EK0 keeps Σ = P ⊗ I, so one shared factor loses nothing
+    x0 = jnp.array([1.0, 0.5])
+    dense = _posterior(
+        ODEFilter(num_derivatives=2, linearisation="ek0", calibration=calibration),
+        _linear,
+        x0,
+        0.1,
+        20,
+    )
+    isotropic = _posterior(
+        ODEFilter(
+            num_derivatives=2,
+            linearisation="ek0",
+            calibration=calibration,
+            covariance="isotropic",
+        ),
+        _linear,
+        x0,
+        0.1,
+        20,
+    )
+    assert isotropic.chol.shape == (20, 3, 3)
+    assert jnp.allclose(isotropic.mean, dense.mean, rtol=1e-10)
+    # round-off (1e-20) where EK0 observes ẋ exactly, against entries to 1e-2
+    atol = 1e-12 * float(jnp.max(jnp.abs(dense.cov)))
+    assert jnp.allclose(isotropic.cov, dense.cov, rtol=1e-8, atol=atol)
+    assert jnp.allclose(isotropic.std, dense.std, rtol=1e-8)
+
+
+@pytest.mark.parametrize("linearisation", ["ek0", "diagonal_ek1"])
+def test_blockdiag_is_dense_with_a_fixed_scale(linearisation):
+    # without the off-diagonal Jacobian the dimensions decouple; only the
+    # calibrated scale differs (one per dimension), so compare at σ = 1
+    def decoupled(t, x, args):
+        return jnp.stack([-(x[0] ** 2), jnp.sin(x[1])])
+
+    def solve(covariance):
+        solver = ODEFilter(
+            num_derivatives=3,
+            linearisation=linearisation,
+            calibration="none",
+            covariance=covariance,
+        )
+        return _posterior(solver, decoupled, jnp.array([1.0, 0.5]), 0.05, 20)
+
+    dense, blockdiag = solve("dense"), solve("blockdiag")
+    assert blockdiag.chol.shape == (20, 2, 4, 4)
+    assert jnp.allclose(blockdiag.mean, dense.mean, rtol=1e-10)
+    atol = 1e-12 * float(jnp.max(jnp.abs(dense.cov)))
+    assert jnp.allclose(blockdiag.cov, dense.cov, rtol=1e-8, atol=atol)
+
+
+def test_blockdiag_calibrates_one_scale_per_dimension():
+    solver = ODEFilter(num_derivatives=2, linearisation="ek0", covariance="blockdiag")
+    posterior = _posterior(solver, _lorenz63, jnp.array([1.0, 1.0, 1.0]), 0.002, 20)
+    assert posterior.output_scale.shape == (20, 3)
+    assert len(set(posterior.output_scale[-1].tolist())) == 3
+
+
+@pytest.mark.parametrize("covariance", ["isotropic", "blockdiag"])
+def test_factorised_smoother_keeps_its_chain(covariance):
+    solver = ODEFilter(
+        num_derivatives=2,
+        linearisation="ek0",
+        strategy="smoother",
+        covariance=covariance,
+    )
+    smoothed = _posterior(solver, _linear, jnp.array([1.0, 0.5]), 0.1, 10)
+    dense = _posterior(
+        ODEFilter(num_derivatives=2, linearisation="ek0", strategy="smoother"),
+        _linear,
+        jnp.array([1.0, 0.5]),
+        0.1,
+        10,
+    )
+    assert smoothed.offset.shape == (10, 6)
+    assert jnp.allclose(smoothed.mean, dense.mean, rtol=1e-10)
 
 
 # --- calibration ---
@@ -354,6 +461,12 @@ def test_state_properties():
         ({"linearisation": "ek2"}, "'linearisation' must be one of"),
         ({"strategy": "fixedpoint"}, "'strategy' must be one of"),
         ({"calibration": "local"}, "'calibration' must be one of"),
+        ({"covariance": "banded"}, "'covariance' must be one of"),
+        ({"covariance": "isotropic"}, "takes the linearisations"),
+        (
+            {"covariance": "blockdiag", "linearisation": "ek1"},
+            "takes the linearisations",
+        ),
     ],
 )
 def test_validation(kwargs, match):
