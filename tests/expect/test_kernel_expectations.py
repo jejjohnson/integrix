@@ -23,6 +23,7 @@ from gaussx import (
     UnscentedIntegrator,
 )
 
+from integrix.exceptions import ValidationError
 from integrix.expect import (
     AnalyticalPsiStatistics,
     compute_psi_statistics,
@@ -127,6 +128,8 @@ class TestAnalyticalPsiStatistics:
         X_train = jnp.ones((5, 3))
 
         with pytest.raises(ValueError, match="AnalyticalPsiStatistics"):
+            compute_psi_statistics(kernel, state, X_train)
+        with pytest.raises(ValidationError, match="AnalyticalPsiStatistics"):
             compute_psi_statistics(kernel, state, X_train)
 
     def test_non_analytical_fails_isinstance(self):

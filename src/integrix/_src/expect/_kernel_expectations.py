@@ -18,6 +18,8 @@ import jax.numpy as jnp
 from gaussx import AbstractIntegrator, GaussianState, mean_expectation
 from jaxtyping import Array, Float
 
+from integrix.exceptions import ValidationError
+
 
 __all__ = [
     "AnalyticalPsiStatistics",
@@ -273,8 +275,8 @@ def compute_psi_statistics(
         Tuple ``(Ψ₀, Ψ₁, Ψ₂)`` of Ψ statistics.
 
     Raises:
-        ValueError: If ``kernel`` has no analytical Ψ statistics and no
-            integrator is provided.
+        ValidationError: If ``kernel`` has no analytical Ψ statistics and no
+            integrator is provided (also a `ValueError`).
 
     Examples:
         A plain callable falls back to the integrator:
@@ -299,9 +301,10 @@ def compute_psi_statistics(
         ... # doctest: +NORMALIZE_WHITESPACE
         Traceback (most recent call last):
         ...
-        ValueError: Kernel does not implement AnalyticalPsiStatistics and no
-        integrator was provided. Either implement the protocol on the kernel or
-        pass an integrator for numerical computation.
+        integrix.exceptions.ValidationError: Kernel does not implement
+        AnalyticalPsiStatistics and no integrator was provided. Either implement
+        the protocol on the kernel or pass an integrator for numerical
+        computation.
     """
     if isinstance(kernel, AnalyticalPsiStatistics):
         # Ψ₀ = 𝔼[k(x, x)]
@@ -318,7 +321,7 @@ def compute_psi_statistics(
             "integrator was provided. Either implement the protocol on "
             "the kernel or pass an integrator for numerical computation."
         )
-        raise ValueError(msg)
+        raise ValidationError(msg)
 
     # --- numerical fallback: one implementation, `kernel_expectations` ---
     kernel_fn = cast(Callable, kernel)
