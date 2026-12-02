@@ -17,6 +17,7 @@ import numpy as np
 import pytest
 from functax.quad import gauss_legendre, sphere_gauss_legendre
 from jax.scipy.special import erf
+from jaxtyping import TypeCheckError
 from scipy import integrate, stats
 
 from integrix.exceptions import ValidationError
@@ -105,7 +106,9 @@ def test_box_kernel_mean_matches_quadrature(kernel):
     width = _UPPER - _LOWER
     for value, node in zip(got, _NODES_1D[:, 0], strict=True):
         node = float(node)
-        ref = _quad(lambda x: _profile(kernel, x - node), _LOWER, _UPPER, node)
+        ref = _quad(
+            lambda x, node=node: _profile(kernel, x - node), _LOWER, _UPPER, node
+        )
         assert abs(float(value) - ref / width) < 1e-10
 
 
@@ -184,7 +187,7 @@ def test_rbf_two_dimensional_closed_forms():
 
 
 def test_brownian_posterior_mean_is_trapezoid():
-    """Briol et al. (2019): under min(x, x′) the posterior mean is the trapezoid rule."""
+    """Under min(x, x′) the posterior mean is the trapezoid rule (Briol et al. 2019)."""
     key_nodes, key_values = jr.split(jr.key(0))
     interior = jnp.sort(jr.uniform(key_nodes, (6,), minval=0.05, maxval=0.95))
     nodes = jnp.concatenate([interior, jnp.array([1.0])])[:, None]
@@ -386,11 +389,13 @@ def test_grad_matches_finite_differences(measure):
 
 
 def test_validation():
+    # jaxtyping's hook (tests/conftest.py) may reject a shape before the
+    # function's own check, as in the other areas' tests
     with pytest.raises(ValidationError, match="'nodes'"):
         kernel_mean(RBF(), _BOX_1D, jnp.zeros((3, 2)))
-    with pytest.raises(ValidationError, match="'values'"):
+    with pytest.raises((ValidationError, TypeCheckError), match="'values'"):
         bayes_quad(RBF(), _BOX_1D, _NODES_1D, jnp.zeros(3))
-    with pytest.raises(ValidationError, match="'weights'"):
+    with pytest.raises((ValidationError, TypeCheckError), match="'weights'"):
         rule_error(RBF(), _BOX_1D, _NODES_1D, jnp.zeros(3))
     with pytest.raises(ValidationError, match="on \\[-1, 1\\]"):
         kernel_mean(RBF(), _BOX_1D, _NODES_1D, rule=gauss_legendre(8, (0.0, 1.0)))
@@ -398,11 +403,11 @@ def test_validation():
         kernel_mean(RBF(), Sphere(1.0), jnp.zeros((1, 3)), rule=gauss_legendre(8))
     with pytest.raises(ValidationError, match="GaussianState"):
         kernel_mean(RBF(), _BOX_1D, _NODES_1D, rule=gaussx.GaussHermiteIntegrator())
-    with pytest.raises(ValidationError, match="lower"):
+    with pytest.raises((ValidationError, TypeCheckError), match="lower"):
         Box(jnp.zeros(2), jnp.ones(3))
-    with pytest.raises(ValidationError, match="'weights'"):
+    with pytest.raises((ValidationError, TypeCheckError), match="'weights'"):
         Empirical(jnp.zeros((3, 2)), jnp.ones(2))
-    with pytest.raises(ValidationError, match="'samples'"):
+    with pytest.raises((ValidationError, TypeCheckError), match="'samples'"):
         Empirical(jnp.zeros(3))
-    with pytest.raises(ValidationError, match="'radius'"):
+    with pytest.raises((ValidationError, TypeCheckError), match="'radius'"):
         Sphere(jnp.ones(2))

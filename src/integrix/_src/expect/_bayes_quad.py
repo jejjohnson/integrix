@@ -10,7 +10,7 @@ form through the kernel-mean protocol; otherwise integrix integrates them.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import NamedTuple, Protocol
+from typing import NamedTuple, Protocol, runtime_checkable
 
 import einx
 import gaussx
@@ -46,6 +46,7 @@ _BATCH_SIZE = 16
 type Measure = gaussx.GaussianState | Box | WeightedBox | Sphere | Empirical
 
 
+@runtime_checkable
 class KernelLike(Protocol):
     """A kernel: anything with ``pairwise(x, x′)`` returning k(x, x′).
 
@@ -193,7 +194,9 @@ def _tensor_rule(
         0.5 * (split + upper),
         einx.multiply("dim, node -> dim node", 0.5 * (upper - split), nodes),
     )
-    left_weights = einx.multiply("dim, node -> dim node", 0.5 * (split - lower), weights)
+    left_weights = einx.multiply(
+        "dim, node -> dim node", 0.5 * (split - lower), weights
+    )
     right_weights = einx.multiply(
         "dim, node -> dim node", 0.5 * (upper - split), weights
     )
@@ -203,14 +206,13 @@ def _tensor_rule(
     dim, size = points_1d.shape
     combos = jnp.asarray(np.indices((size,) * dim).reshape(dim, -1))
     points = einx.get_at("dim [node], dim point -> point dim", points_1d, combos)
-    point_weights = einx.get_at("dim [node], dim point -> dim point", weights_1d, combos)
+    point_weights = einx.get_at(
+        "dim [node], dim point -> dim point", weights_1d, combos
+    )
     return points, einx.prod("[dim] point", point_weights)
 
 
-def _chart(
-    measure: gaussx.GaussianState | Box | WeightedBox,
-    base: tuple[np.ndarray, np.ndarray],
-) -> _Chart:
+def _chart(measure: Measure, base: tuple[np.ndarray, np.ndarray]) -> _Chart:
     """Write a Gaussian or a box measure as a density on a box.
 
     Args:
@@ -219,6 +221,10 @@ def _chart(
 
     Returns:
         The chart.
+
+    Raises:
+        ValidationError: If the measure is a sphere or an empirical measure,
+            which are integrated by their points.
     """
     if isinstance(measure, gaussx.GaussianState):
         mean = measure.mean
@@ -245,8 +251,12 @@ def _chart(
 
         return _Chart(-bound, bound, to_points, density, to_chart)
 
+    if not isinstance(measure, Box | WeightedBox):
+        raise ValidationError(
+            f"{type(measure).__name__} is integrated by its points, not on a chart"
+        )
     lower, upper = measure.lower, measure.upper
-    identity = lambda x: x  # noqa: E731
+    identity = lambda x: x
     if isinstance(measure, Box):
         volume = einx.prod("[dim]", upper - lower)
         return _Chart(
@@ -329,7 +339,7 @@ def _atoms(
                 "a Sphere needs a sphere rule with (Q, 3) unit-vector nodes, "
                 f"got {type(rule).__name__}"
             )
-        weights = jnp.asarray(rule.weights, unit_nodes.dtype)
+        weights = jnp.asarray(getattr(rule, "weights", None), unit_nodes.dtype)
         return measure.radius * unit_nodes, weights / jnp.sum(weights)
     if isinstance(rule, gaussx.AbstractIntegrator):
         if not isinstance(measure, gaussx.GaussianState):
@@ -470,7 +480,9 @@ def kernel_mean(
     if atoms is not None:
         points, weights = atoms
         # zₙ = ∑ₚ wₚ k(xₚ, xₙ)
-        return einx.dot("atom, atom node -> node", weights, _gram(kernel, points, nodes))
+        return einx.dot(
+            "atom, atom node -> node", weights, _gram(kernel, points, nodes)
+        )
 
     base = _base_rule(rule)
     chart = _chart(measure, base)
@@ -626,7 +638,9 @@ def bayes_quad(
         >>> nodes = jnp.array([[0.25], [0.5], [1.0]])
         >>> values = jnp.array([1.0, 0.5, 2.0])
         >>> result = bayes_quad(Brownian(), box, nodes, values, jitter=0.0)
-        >>> trapezoid = 0.25 * (0 + 1) / 2 + 0.25 * (1 + 0.5) / 2 + 0.5 * (0.5 + 2) / 2
+        >>> trapezoid = (
+        ...     0.25 * (0 + 1) / 2 + 0.25 * (1 + 0.5) / 2 + 0.5 * (0.5 + 2) / 2
+        ... )
         >>> bool(jnp.allclose(result.value, trapezoid))
         True
         >>> result.standard_error.shape, result.n_samples
@@ -704,7 +718,9 @@ def rule_error(
         ...     def pairwise(self, x, x_prime):
         ...         return jnp.minimum(x, x_prime)[0]
         >>> box = Box(jnp.array([0.0]), jnp.array([1.0]))
-        >>> error = rule_error(Brownian(), box, jnp.array([[0.5]]), jnp.array([1.0]))
+        >>> error = rule_error(
+        ...     Brownian(), box, jnp.array([[0.5]]), jnp.array([1.0])
+        ... )
         >>> bool(error > 0)
         True
     """
