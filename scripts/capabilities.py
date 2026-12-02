@@ -98,6 +98,11 @@ ALLOWED_SHARED_NAMES: dict[str, str] = {
         "each package has its own hierarchy: integrix.ValidationError is an "
         "IntegrixError, functax.ValidationError a FunctaxError"
     ),
+    **dict.fromkeys(
+        ("AnalyticalPsiStatistics", "compute_psi_statistics", "kernel_expectations"),
+        "moved from gaussx to integrix.expect (integrix#121); gaussx keeps its "
+        "copy until pyrox-gp has moved too, and gaussx#910 then removes it",
+    ),
 }
 
 _AUTOREF = re.compile(r"\[([^\]]+)\]\[[^\]]*\]")

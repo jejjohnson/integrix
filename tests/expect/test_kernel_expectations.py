@@ -157,7 +157,11 @@ def _psi_via_integrate(state, X, integrator):
     psi0 = mean(lambda x: jnp.atleast_1d(_rbf(x, x)))[0]
     psi1 = mean(row)
     flat = mean(lambda x: einx.id("row col -> (row col)", jnp.outer(row(x), row(x))))
-    return psi0, psi1, einx.id("(row col) -> row col", flat, row=X.shape[0], col=X.shape[0])
+    return (
+        psi0,
+        psi1,
+        einx.id("(row col) -> row col", flat, row=X.shape[0], col=X.shape[0]),
+    )
 
 
 _STATE_2D = GaussianState(

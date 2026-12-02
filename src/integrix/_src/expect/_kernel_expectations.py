@@ -96,7 +96,9 @@ def kernel_expectations(
         >>> X_train = jnp.zeros((3, 2))
         >>> kernel_fn = lambda x, x_prime: jnp.ones(())
         >>> rule = gaussx.CubatureIntegrator()
-        >>> psi_0, psi_1, psi_2 = kernel_expectations(kernel_fn, state, X_train, rule)
+        >>> psi_0, psi_1, psi_2 = kernel_expectations(
+        ...     kernel_fn, state, X_train, rule
+        ... )
         >>> bool(jnp.allclose(psi_0, 1.0)), psi_1.shape, psi_2.shape
         (True, (3,), (3, 3))
 
