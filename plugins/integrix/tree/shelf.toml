@@ -187,6 +187,15 @@ covers = "an ODE or an SDE as a forward model with a step and an explicit span, 
 names = ["integrix.march.DiffraxForwardModel"]
 
 [[entries]]
+file = "probabilistic-ode"
+title = "Probabilistic ODE solvers"
+role = "primitive"
+unit = "marches"
+skill = "time-stepping-with-integrix"
+covers = "the state and its first q time derivatives at the start of an initial-value problem, by Taylor-mode automatic differentiation"
+names = ["integrix.march.taylor_coefficients"]
+
+[[entries]]
 file = "step-functions"
 title = "Pure step functions"
 role = "primitive"
