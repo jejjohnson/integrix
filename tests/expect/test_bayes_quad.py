@@ -150,6 +150,7 @@ def test_gaussian_initial_error_matches_quadrature(kernel):
     assert abs(float(initial_error(kernel, _GAUSSIAN_1D)) - ref) < 1e-10
 
 
+@pytest.mark.slow
 def test_rbf_two_dimensional_closed_forms():
     """2-D, ARD-free RBF: a full-covariance Gaussian and a box, in closed form."""
     kernel = RBF()
@@ -199,6 +200,7 @@ def test_brownian_posterior_mean_is_trapezoid():
     assert abs(float(result.value) - ref) < 1e-13
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("kernel", _KERNELS)
 @pytest.mark.parametrize(
     "measure", [pytest.param(_BOX_1D, id="box"), pytest.param(_GAUSSIAN_1D, id="gauss")]
@@ -306,6 +308,7 @@ def test_not_implemented_falls_back():
     assert ours == initial_error(RBF(), _GAUSSIAN_1D)
 
 
+@pytest.mark.slow
 def test_gaussx_integrator_rule():
     rule = gaussx.GaussHermiteIntegrator(order=40)
     numeric = kernel_mean(RBF(), _GAUSSIAN_1D, _NODES_1D)
@@ -327,6 +330,7 @@ def test_finer_base_rule_agrees():
 # --- calibration ---
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("kernel", _KERNELS)
 def test_calibrated_on_prior_draws(kernel):
     """Over 1,000 draws of (g, I) from the prior, the normalised error is 𝒩(0, 1)."""
@@ -354,6 +358,7 @@ def test_calibrated_on_prior_draws(kernel):
 # --- transforms ---
 
 
+@pytest.mark.slow
 def test_jit_matches_eager():
     values = jnp.array([0.3, -0.2, 0.5, 1.0])
 
@@ -367,6 +372,7 @@ def test_jit_matches_eager():
     assert jnp.allclose(eager.standard_error, jitted.standard_error, rtol=1e-10)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("measure", [_BOX_1D, _GAUSSIAN_1D], ids=["box", "gauss"])
 def test_grad_matches_finite_differences(measure):
     values = jnp.array([0.3, -0.2, 0.5, 1.0])
