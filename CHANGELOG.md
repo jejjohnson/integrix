@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.15](https://github.com/jejjohnson/integrix/compare/v0.0.14...v0.0.15) (2026-12-03)
+
+
+### Features
+
+* **march:** an ODE filter returns a Gaussian over the solution of an initial-value problem ([#130](https://github.com/jejjohnson/integrix/issues/130)) ([b7c68f0](https://github.com/jejjohnson/integrix/commit/b7c68f079052b923f23d46f9a2a8d8e389f456a7))
+* **march:** taylor_coefficients gives an initial-value problem's first q derivatives by Taylor mode ([#128](https://github.com/jejjohnson/integrix/issues/128)) ([3039af0](https://github.com/jejjohnson/integrix/commit/3039af01941656a0d26f72898f5d7107d3cbcbdb)), closes [#123](https://github.com/jejjohnson/integrix/issues/123)
+
 ## [0.0.14](https://github.com/jejjohnson/integrix/compare/v0.0.13...v0.0.14) (2026-12-02)
 
 
