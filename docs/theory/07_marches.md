@@ -391,6 +391,56 @@ RK4 integrates each linear piece exactly, so the error is at rounding when the s
 
 Two rules from functax matter here. A solver's last stage can land a rounding error past the last sample, where functax's default is NaN, so `SampledPath` holds the end values instead; `Policies(outside="extrapolate")` continues the end interval, as diffrax's paths do. And `Cubic` and `BSpline` read in index space, so they refuse unevenly spaced times, for which `CubicSpline` and `Pchip` are the smooth choices.
 
+## Probabilistic solvers: a Gaussian over the solution
+
+Every stepper so far returns one solution and says nothing about its error, which we can only estimate by solving again with a smaller step. A probabilistic ODE solver returns a Gaussian instead: its mean is a classical solution, and its covariance estimates the error of the time stepping as the solver goes. integrix has one, the ODE filter [`ODEFilter`](xref:api#integrix.march.ODEFilter), the method of Schober, Särkkä and Hennig (2019) with the stable implementation of Krämer and Hennig (2024).
+
+The solver tracks $\gvect{\xi}(t) = [\vect{x}; \dot{\vect{x}}; \dots; \vect{x}^{(q)}]$, the state and its first $q$ derivatives, $(q + 1) D_x$ numbers. Its prior is a $q$-times integrated Wiener process, so between steps $\vect{x}^{(q)}$ is a random walk and the lower derivatives are its integrals. At each step $t_k$ the solver predicts $\gvect{\xi}_k$ under this prior and then conditions it on the ODE itself, observed as a residual that must be zero,
+
+$$\vect{r}_k = \mat{E}_1 \gvect{\xi}_k - f(t_k, \mat{E}_0 \gvect{\xi}_k) = \vect{0}$$ (eq-ode-residual)
+
+where $\mat{E}_0$ and $\mat{E}_1$ select $\vect{x}$ and $\dot{\vect{x}}$ from $\gvect{\xi}$. The residual is nonlinear in $\gvect{\xi}$, so it is linearised at the predicted mean: EK1 keeps the Jacobian $\mat{J}_f$, EK0 drops it, and the update becomes one Kalman step with no observation noise. This is a Kalman filter with the ODE in place of data, and its steps are gaussx's square-root predict and update, so no covariance is ever formed. The start $\gvect{\xi}_0$ comes from $\vect{x}_0$ by Taylor-mode differentiation ([`taylor_coefficients`](xref:api#integrix.march.taylor_coefficients)), and the steps run in coordinates scaled by $h$, where the prior's transition does not depend on the step.
+
+The prior's scale $\sigma$ sets the size of the covariance, and nothing in the prior knows it. The default calibration estimates it by maximum likelihood from the whitened residuals, $\hat{\sigma}^2 = \frac{1}{K D_x} \sum_k \vect{r}_k^\top \mat{S}_k^{-1} \vect{r}_k$, with $\mat{S}_k$ the residual's predicted covariance; a dynamic calibration re-estimates it at each step instead (Bosch, Hennig and Tronarp 2021). We solve Lorenz-63 for two time units and compare with RK4 at a step a hundred times smaller.
+
+```python
+# Shapes: D_x = 3 and q = 3, so ξ has 12 coefficients; K = 200 steps of h = 0.01
+def lorenz63(t, x, args):
+    sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0
+    return jnp.stack(
+        [sigma * (x[1] - x[0]), x[0] * (rho - x[2]) - x[1], x[0] * x[1] - beta * x[2]]
+    )
+
+
+x0 = jnp.array([1.0, 1.0, 1.0])                                   # → (3,)
+every_step = dfx.SaveAt(steps=True)
+# today (integrix)
+# ξ = [x; ẋ; ẍ; x⃛], conditioned on ẋ − f(x) = 0 at each step
+solver = march.ODEFilter(num_derivatives=3)
+states = march.run(solver, lorenz63, 0.0, x0, 0.01, 200, saveat=every_step)
+# today (integrix)
+# σ̂ of the whole march at every step
+posterior = solver.solution(states)                               # → mean (200, 12)
+# today (integrix)
+# the reference: RK4 at h / 100, every 100th step
+fine = march.run(
+    march.RK4Classic(), lorenz63, 0.0, x0, 1e-4, 20_000, saveat=every_step
+)[99::100]                                                        # → (200, 3)
+error = jnp.abs(posterior.mean[:, :3] - fine)                     # → (200, 3)
+std = posterior.std[:, :3]                                        # → (200, 3)
+print(f"largest error         {float(jnp.max(error)):.1e}")
+print(f"largest std           {float(jnp.max(std)):.1e}")
+print(f"errors within 2 std   {float(jnp.mean(error < 2.0 * std)):.0%}")
+```
+
+```text
+largest error         1.1e-03
+largest std           3.3e-03
+errors within 2 std   100%
+```
+
+The standard deviation is the right size: every error lies within two standard deviations, and the largest standard deviation is three times the largest error. With fixed steps the maximum-likelihood scale errs on the safe side, and over many initial conditions the normalised errors have a variance well below one. `strategy="smoother"` conditions each state on every residual, before and after it, and keeps the backward conditional $p(\gvect{\xi}_{k-1} \mid \gvect{\xi}_k)$ of each step as arrays; that chain is the posterior as a Gauss–Markov process run backwards, which a likelihood for an ODE's parameters reads.
+
 ## Local stencils and global transforms in space
 
 Finally, the tendency $f$ itself sits on one side of chapter 3 or the other. In a finite-volume model it is a local stencil: each cell's tendency reads a few neighbours, and its Jacobian is sparse. In a spectral model it is a global transform: each tendency goes through spherical harmonics or Fourier modes, and every point depends on every other. integrix does not care which, since the steppers only call $f$, so the same `RK3SSP` can step a finite-volume tendency or a spectral one.

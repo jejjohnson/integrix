@@ -12,6 +12,8 @@ Semi-Lagrangian advection reads the old field at departure points: `departure_po
 
 `taylor_coefficients` gives the state of an initial-value problem and its first $q$ time derivatives at $t_0$ by Taylor-mode automatic differentiation, which a probabilistic ODE solver needs to start from.
 
+`ODEFilter` is that solver, an `AbstractStepper` for `run`: it conditions the state and its first $q$ derivatives, under a $q$-times integrated Wiener prior, on the ODE's residual at each step, and returns a Gaussian over the solution whose covariance estimates the error of the time stepping. `ODEFilter.solution` turns the saved steps into the posterior, with the calibrated scale and, for the smoother, the backward chain as arrays (`ODEFilterState`). Its covariance is dense, or for a large state isotropic (EK0) or block-diagonal (EK0 or diagonal EK1), which cost a step linear in $D_x$. Every Kalman step is gaussx's square-root form, and probdiffeq is its test oracle.
+
 The steppers moved in from finitevolX at `82090a3`, the IMEX solver and step control from sesmax-core at `f08f59d`, and `DiffraxForwardModel` from pipekit-jax at `5fb9a12`, with their interfaces unchanged; the source libraries' tests run against them (gate G1-port).
 
 The theory is in the [Marches](../marches/) chapter of the mathematical reference.

@@ -128,7 +128,7 @@ Open the one the task needs; do not read them all.
 | ② strategy | [Semi-Lagrangian advection](shelf/semi-lagrangian.md) | a tracer advected past the CFL limit by reading the old field at departure points, with a midpoint trajectory and any functax read-out | 4 |
 | ② strategy | [Sampled forcing and controls](shelf/sampled-paths.md) | forcing or control data known at sample times, read between them through any functax 1-D scheme as a diffrax path | 1 |
 | ③ model | [A diffrax solve as a forward model](shelf/forward-models.md) | an ODE or an SDE as a forward model with a step and an explicit span, for an assimilation cycle, a filter or a 4D-Var, with its adjoint as a setting | 1 |
-| ① primitive | [Probabilistic ODE solvers](shelf/probabilistic-ode.md) | the state and its first q time derivatives at the start of an initial-value problem, by Taylor-mode automatic differentiation | 1 |
+| ④ algorithm | [Probabilistic ODE solvers](shelf/probabilistic-ode.md) | an ODE solved as a Gaussian over its solution whose covariance estimates the time-stepping error, by an ODE filter or smoother with its scale calibrated, the backward chain a likelihood reads, and the state's first q time derivatives at the start by Taylor mode | 3 |
 | ① primitive | [Pure step functions](shelf/step-functions.md) | one step of each explicit scheme for an autonomous right-hand side, and one step of any explicit Runge–Kutta tableau with a step per element, to put inside your own scan | 9 |
 | ② strategy | [Adjoints through a march](shelf/adjoints.md) | the exact gradient in less memory by checkpointing, a gradient cut to the last k steps, their scan forms, the scan of an adjoint for a loop of your own, and the bridge to a diffrax adjoint | 6 |
 <!-- shelf:end -->

@@ -15,7 +15,9 @@ it at departure points that `departure_points` integrates along the flow.
 `SampledPath` makes sampled data a diffrax path, to force an ODE or drive a CDE.
 `DiffraxForwardModel` is one diffrax solve as a forward model, for an
 assimilation cycle or a filter. `taylor_coefficients` gives an
-initial-value problem's first q derivatives by Taylor mode.
+initial-value problem's first q derivatives by Taylor mode, and `ODEFilter`
+solves one probabilistically, returning a Gaussian whose covariance
+estimates the error.
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ from integrix._src.march._multistep import (
     ab3_step,
     leapfrog_raf_step,
 )
+from integrix._src.march._ode_filter import ODEFilter, ODEFilterState
 from integrix._src.march._sampled_path import SampledPath
 from integrix._src.march._semi_lagrangian import (
     SemiLagrangianSolver,
@@ -75,6 +78,8 @@ __all__ = [  # noqa: RUF022
     "ForwardEulerDfx",
     "IMEX_SSP2",
     "LeapfrogRAFSolver",
+    "ODEFilter",
+    "ODEFilterState",
     "RK2Heun",
     "RK3SSP",
     "RK4Classic",

@@ -189,11 +189,14 @@ names = ["integrix.march.DiffraxForwardModel"]
 [[entries]]
 file = "probabilistic-ode"
 title = "Probabilistic ODE solvers"
-role = "primitive"
+role = "algorithm"
 unit = "marches"
 skill = "time-stepping-with-integrix"
-covers = "the state and its first q time derivatives at the start of an initial-value problem, by Taylor-mode automatic differentiation"
-names = ["integrix.march.taylor_coefficients"]
+covers = "an ODE solved as a Gaussian over its solution whose covariance estimates the time-stepping error, by an ODE filter or smoother with its scale calibrated, the backward chain a likelihood reads, and the state's first q time derivatives at the start by Taylor mode"
+names = [
+    "integrix.march.ODEFilter", "integrix.march.ODEFilterState",
+    "integrix.march.taylor_coefficients",
+]
 
 [[entries]]
 file = "step-functions"
