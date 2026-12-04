@@ -12,7 +12,10 @@ kernel against a Gaussian input, the Ψ statistics of uncertain-input GPs.
 few evaluations, against a measure (`Box`, `WeightedBox`, `Sphere`,
 `Empirical` or a `gaussx.GaussianState`), through `kernel_mean` and
 `initial_error`; `rule_error` scores any rule against the same measure.
-integrix averages; sampling from a posterior stays in NumPyro and pyrox.
+`resample_systematic`, `resample_stratified`, `resample_multinomial`,
+`resample_residual` and `resample_conditional` turn a weighted cloud into an
+equally weighted one. integrix averages and resamples an empirical measure;
+sampling from a posterior stays in NumPyro and pyrox.
 """
 
 from __future__ import annotations
@@ -41,6 +44,13 @@ from integrix._src.expect._kernel_expectations import (
 )
 from integrix._src.expect._log import log_gauss_hermite, log_simpson
 from integrix._src.expect._measures import Box, Empirical, Sphere, WeightedBox
+from integrix._src.expect._resampling import (
+    resample_conditional,
+    resample_multinomial,
+    resample_residual,
+    resample_stratified,
+    resample_systematic,
+)
 
 
 __all__ = [
@@ -63,5 +73,10 @@ __all__ = [
     "monte_carlo",
     "pareto_smoothed_log_weights",
     "qmc",
+    "resample_conditional",
+    "resample_multinomial",
+    "resample_residual",
+    "resample_stratified",
+    "resample_systematic",
     "rule_error",
 ]

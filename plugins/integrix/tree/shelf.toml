@@ -70,12 +70,15 @@ title = "Expectations"
 role = "strategy"
 unit = "integrals"
 skill = "quadrature-and-expectations-with-integrix"
-covers = "an expectation with its standard error by Monte Carlo, quasi-Monte Carlo or importance sampling, the diagnostics of importance weights, and log-expectations of heavy-tailed integrands"
+covers = "an expectation with its standard error by Monte Carlo, quasi-Monte Carlo or importance sampling, the diagnostics and resampling of importance weights, and log-expectations of heavy-tailed integrands"
 names = [
     "integrix.expect.Expectation", "integrix.expect.effective_sample_size",
     "integrix.expect.importance", "integrix.expect.log_gauss_hermite",
     "integrix.expect.log_simpson", "integrix.expect.monte_carlo",
     "integrix.expect.pareto_smoothed_log_weights", "integrix.expect.qmc",
+    "integrix.expect.resample_conditional", "integrix.expect.resample_multinomial",
+    "integrix.expect.resample_residual", "integrix.expect.resample_stratified",
+    "integrix.expect.resample_systematic",
 ]
 
 [[entries]]

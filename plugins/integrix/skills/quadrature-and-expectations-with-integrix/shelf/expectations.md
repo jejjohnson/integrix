@@ -17,6 +17,9 @@ All of them live in `integrix.expect`.
 | `Expectation` | The result: `value`, `standard_error`, `n_samples`, and for importance sampling `effective_sample_size` and (with `diagnostics=True`) `pareto_k`. |
 | `effective_sample_size(log_weights)` | (∑ wₛ)² / ∑ wₛ² from log weights along the last axis, with no weight exponentiated. |
 | `pareto_smoothed_log_weights(log_weights)` | The Pareto-smoothed log weights and the tail shape k̂. |
+| `resample_systematic(key, log_weights, num_samples)` | Ancestor indices aᵐ = F⁻¹((m − 1 + U)/M) with one uniform U; the lowest-variance default. |
+| `resample_stratified`, `resample_multinomial`, `resample_residual` | The same signature, with one uniform per stratum, i.i.d. uniforms, or ⌊M Wₖ⌋ copies plus multinomial residuals; every scheme has 𝔼[copies of k] = M Wₖ. |
+| `resample_conditional(key, log_weights, num_samples, *, keep, slot=0)` | Multinomial ancestors with `keep` held at `slot`, for particle Gibbs. |
 | `log_gauss_hermite(log_fn, mean, std, *, n=32)` | log 𝔼[f(Q)] for a lognormal Q, by Gauss–Hermite quadrature in log Q. |
 | `log_simpson(log_fn, lower, upper, *, n=2001)` | log ∫ f(q) dq by Simpson's rule on a uniform grid in log q, for 0 < lower < upper. |
 
