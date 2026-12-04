@@ -10,6 +10,7 @@ nothing, and jit and vmap over a batch agree with a loop.
 
 from __future__ import annotations
 
+import equinox as eqx
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -136,6 +137,25 @@ def test_float32_weights_spread_over_700_nats(name: str) -> None:
     assert (ancestors >= 60).all()
 
 
+@pytest.mark.parametrize("name", ["systematic", "stratified"])
+def test_a_float32_position_rounding_to_one_never_picks_a_trailing_zero(
+    name: str,
+) -> None:
+    # (1023 + U)/1024 rounds to 1.0 in float32 for U near 1; scan many keys
+    log_weights = jnp.array([0.0, -jnp.inf], dtype=jnp.float32)
+    keys = jax.random.split(jax.random.key(9), 256)
+    ancestors = jax.vmap(lambda key: SCHEMES[name](key, log_weights, 1024))(keys)
+    assert (ancestors == 0).all()
+
+
+def test_the_largest_float32_uniform_is_kept_below_one() -> None:
+    from integrix._src.expect._resampling import _inverse_cdf
+
+    log_weights = jnp.array([0.0, -jnp.inf], dtype=jnp.float32)
+    ancestors = _inverse_cdf(log_weights, jnp.ones(3, dtype=jnp.float32))
+    assert (ancestors == 0).all()
+
+
 @pytest.mark.parametrize("name", list(SCHEMES))
 def test_every_weight_minus_infinity_gives_uniform_ancestors(name: str) -> None:
     ancestors = SCHEMES[name](jax.random.key(0), jnp.full(6, -jnp.inf), 6)
@@ -170,6 +190,20 @@ class TestConditional:
         mean = others.mean(axis=0) / 7
         stderr = others.std(axis=0, ddof=1) / 7 / np.sqrt(NUM_KEYS)
         np.testing.assert_array_less(np.abs(mean - WEIGHTS), 4 * stderr + 1e-12)
+
+    @pytest.mark.parametrize(("keep", "slot"), [(8, 0), (-1, 0), (0, 8), (0, -1)])
+    def test_out_of_range_keep_or_slot_raises(self, keep: int, slot: int) -> None:
+        # eqx.error_if raises EquinoxRuntimeError eagerly; under jit the error
+        # can surface wrapped in JaxRuntimeError, so accept either
+        with pytest.raises(
+            (eqx.EquinoxRuntimeError, jax.errors.JaxRuntimeError),
+            match=r"keep|slot",
+        ):
+            jax.jit(
+                lambda k, s: resample_conditional(
+                    jax.random.key(0), jnp.zeros(8), 8, keep=k, slot=s
+                )
+            )(keep, slot)
 
     def test_only_multinomial_is_implemented(self) -> None:
         with pytest.raises((ix.ValidationError, TypeCheckError)):

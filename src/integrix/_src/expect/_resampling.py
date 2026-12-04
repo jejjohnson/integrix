@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal
 
 import einx
+import equinox as eqx
 import jax
 import jax.numpy as jnp
 from jaxtyping import Array, ArrayLike, Float, Int, PRNGKeyArray
@@ -231,6 +232,9 @@ def resample_conditional(
     Raises:
         ValidationError: If ``log_weights`` is not a vector, ``num_samples``
             is not positive or ``scheme`` is not ``"multinomial"``.
+        EquinoxRuntimeError: If ``keep`` is outside [0, N) or ``slot`` outside
+            [0, M) (checked with ``eqx.error_if``, so traced values are
+            checked too).
 
     Examples:
         >>> import jax, jax.numpy as jnp
@@ -247,10 +251,22 @@ def resample_conditional(
         )
     log_weights = _as_log_weight_vector(log_weights)
     _check_num_samples(num_samples)
+    size = log_weights.shape[0]
+    keep = jnp.asarray(keep, dtype=jnp.int32)
+    slot = jnp.asarray(slot, dtype=jnp.int32)
+    # an out-of-range keep would insert an invalid index, and an out-of-range
+    # slot would drop the update silently; both may be traced
+    keep = eqx.error_if(
+        keep, (keep < 0) | (keep >= size), f"'keep' must be in [0, {size})"
+    )
+    slot = eqx.error_if(
+        slot,
+        (slot < 0) | (slot >= num_samples),
+        f"'slot' must be in [0, {num_samples})",
+    )
     # M i.i.d. draws, unsorted so the draws carry no information about the slot
     uniforms = jax.random.uniform(key, (num_samples,), dtype=log_weights.dtype)
     ancestors = _inverse_cdf(log_weights, uniforms)
-    keep = jnp.asarray(keep, dtype=ancestors.dtype)
     return ancestors.at[slot].set(keep)
 
 
@@ -260,6 +276,10 @@ def _inverse_cdf(
 ) -> Int[Array, " num_samples"]:
     """aᵐ = min{k : Fₖ > uᵐ}, F the cumulative sum of softmax(log w)."""
     size = log_weights.shape[0]
+    # (m − 1 + U)/M can round up to 1 in float32; keep every u < 1 so that
+    # u < F_N = 1 and a trailing zero weight is never selected
+    below_one = jnp.nextafter(jnp.asarray(1.0, uniforms.dtype), 0.0)
+    uniforms = jnp.minimum(uniforms, below_one)
     # Fₖ = ∑_{j ≤ k} Wⱼ, with F_N = 1 exactly so rounding never yields N
     cumulative = jnp.cumsum(_normalised(log_weights))
     cumulative = cumulative.at[-1].set(1.0)
