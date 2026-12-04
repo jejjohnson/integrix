@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.16](https://github.com/jejjohnson/integrix/compare/v0.0.15...v0.0.16) (2026-12-04)
+
+
+### Features
+
+* **expect:** resample_systematic and its siblings turn a weighted cloud into an equally weighted one ([#133](https://github.com/jejjohnson/integrix/issues/133)) ([6c21e2f](https://github.com/jejjohnson/integrix/commit/6c21e2f407cfaab6eb0a74310b268031f86814bb))
+
 ## [0.0.15](https://github.com/jejjohnson/integrix/compare/v0.0.14...v0.0.15) (2026-12-03)
 
 
