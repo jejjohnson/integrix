@@ -137,7 +137,7 @@ def test_gradient_in_the_values_is_the_adjoint() -> None:
 
 
 def test_gradients_match_finite_differences() -> None:
-    # the custom VJP covers the values, the kernel's parameter and the targets
+    # reverse mode through the recomputed blocks: values, length scale and targets
     targets = jnp.linspace(0.1, 0.9, 5)[:, None]
     rule = _unit_rule(6)
 
@@ -185,6 +185,65 @@ def test_peak_memory_stays_flat_as_targets_grow() -> None:
     block_bytes = 64 * 128 * 8
     assert sizes[1] <= sizes[0] + block_bytes
     assert sizes[1] < 8192 * 128 * 8 / 4
+
+
+def test_forward_mode_and_hessians() -> None:
+    # jacfwd gives the dense K W; a Hessian of a quadratic in f is 2 (K W)ᵀ (K W)
+    rng = np.random.default_rng(5)
+    targets = rng.uniform(0.0, 1.0, (7, 1))
+    rule = _unit_rule(5)
+    operator = IntegralOperator(RBF(), rule, jnp.asarray(targets), chunk=3)
+    matrix = _dense_matrix(RBF(), rule, targets)
+    np.testing.assert_allclose(jax.jacfwd(operator)(jnp.ones(5)), matrix, rtol=1e-13)
+    hessian = jax.hessian(lambda f: jnp.sum(operator(f) ** 2))(jnp.ones(5))
+    np.testing.assert_allclose(hessian, 2 * matrix.T @ matrix, rtol=1e-12)
+
+
+def test_reverse_mode_memory_stays_flat_as_targets_grow() -> None:
+    # the backward pass recomputes each block, so it holds one block too
+    rule = gauss_legendre(128, (0.0, 1.0))
+    sizes = []
+    for num_targets in (512, 8192):
+        targets = jnp.linspace(0.0, 1.0, num_targets)[:, None]
+        residual = jnp.ones(num_targets)
+
+        def gradient(points, values, residual=residual):
+            operator = IntegralOperator(RBF(), rule, points, chunk=64)
+            return jax.grad(lambda f: jnp.dot(operator(f), residual))(values)
+
+        compiled = jax.jit(gradient).lower(targets, jnp.ones(128)).compile()
+        sizes.append(compiled.memory_analysis().temp_size_in_bytes)
+    # the growth is the O(M) residual and padding, far below one M × N matrix
+    assert sizes[1] - sizes[0] < 8192 * 128 * 8 / 16
+
+
+def test_values_dtype_wins_over_the_rule_and_the_kernel() -> None:
+    # float32 values on a float64 rule, and a float32 rule with a float64
+    # length scale: every apply and adjoint comes back in the values' dtype
+    rule = _unit_rule(6)
+    targets = jnp.linspace(0.0, 1.0, 5)[:, None]
+    operator = IntegralOperator(RBF(), rule, targets, chunk=2)
+    assert operator(jnp.ones(6, jnp.float32)).dtype == jnp.float32
+    rule32 = Rule(
+        jnp.asarray(rule.nodes, jnp.float32), jnp.asarray(rule.weights, jnp.float32)
+    )
+    mixed = IntegralOperator(
+        RBF(jnp.float64(0.2)), rule32, targets.astype(jnp.float32), chunk=2
+    )
+    residual = jnp.ones(5, jnp.float32)
+    assert mixed(jnp.ones(6, jnp.float32)).dtype == jnp.float32
+    assert mixed.adjoint(residual).dtype == jnp.float32
+    assert mixed.weighted_adjoint(residual, residual).dtype == jnp.float32
+    np.testing.assert_allclose(
+        mixed.adjoint(residual), operator.adjoint(jnp.ones(5)), rtol=1e-6
+    )
+    low_rank = IntegralOperator(QuadraticWithFeatures(), gauss_legendre(4), targets)
+    assert low_rank(jnp.ones(4, jnp.float32)).dtype == jnp.float32
+    # lineax fixes the operator's input to the grid's dtype; a float32 grid with
+    # a float64 length scale stays float32
+    grid = trapezoid(jnp.linspace(0.0, 1.0, 9, dtype=jnp.float32))
+    fft = convolution(RBF(jnp.float64(0.2)), grid)
+    assert fft.mv(jnp.ones(9, jnp.float32)).dtype == jnp.float32
 
 
 def test_validation() -> None:
