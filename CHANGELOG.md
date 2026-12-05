@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.17](https://github.com/jejjohnson/integrix/compare/v0.0.16...v0.0.17) (2026-12-05)
+
+
+### Features
+
+* **green:** add integrix.green with free-space Poisson, screened-Poisson and heat kernels ([#140](https://github.com/jejjohnson/integrix/issues/140)) ([a3b4bba](https://github.com/jejjohnson/integrix/commit/a3b4bbac3d423ee7a520d46b8b71bef5a4b6bac2)), closes [#136](https://github.com/jejjohnson/integrix/issues/136)
+* **operator:** add IntegralOperator on a functax rule and a KernelLike kernel, with convolution ([#139](https://github.com/jejjohnson/integrix/issues/139)) ([e3e03b6](https://github.com/jejjohnson/integrix/commit/e3e03b671cb6cc53f0922c3cdf29acaf8fe9f244)), closes [#135](https://github.com/jejjohnson/integrix/issues/135)
+* **operator:** add solve_second_kind for Fredholm equations, with the Nyström interpolant ([#141](https://github.com/jejjohnson/integrix/issues/141)) ([14bf6a9](https://github.com/jejjohnson/integrix/commit/14bf6a990290ffd6defb5166bc42feb7aaae57f1)), closes [#137](https://github.com/jejjohnson/integrix/issues/137)
+* **operator:** add VolterraOperator, a causal integral operator with an exponential kernel ([#142](https://github.com/jejjohnson/integrix/issues/142)) ([6a892c7](https://github.com/jejjohnson/integrix/commit/6a892c7d8652403c350be24df0a4014d2cb115f4)), closes [#138](https://github.com/jejjohnson/integrix/issues/138)
+
 ## [0.0.16](https://github.com/jejjohnson/integrix/compare/v0.0.15...v0.0.16) (2026-12-04)
 
 
