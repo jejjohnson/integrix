@@ -104,8 +104,11 @@ title = "Integral operators"
 role = "primitive"
 unit = "integrals"
 skill = "quadrature-and-expectations-with-integrix"
-covers = "a kernel summed against a rule at any target points without forming the kernel matrix, its transpose and L² adjoint, a lineax view, and the FFT form on a regular grid"
-names = ["integrix.operator.IntegralOperator", "integrix.operator.convolution"]
+covers = "a kernel summed against a rule at any target points without forming the kernel matrix, its transpose and L² adjoint, a lineax view, the FFT form on a regular grid, and causal (Volterra) operators with memory"
+names = [
+    "integrix.operator.IntegralOperator", "integrix.operator.VolterraOperator",
+    "integrix.operator.causal_quadrature", "integrix.operator.convolution",
+]
 
 [[entries]]
 file = "integral-equations"
