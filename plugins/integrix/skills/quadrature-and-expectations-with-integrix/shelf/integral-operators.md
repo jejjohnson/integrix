@@ -15,7 +15,7 @@ All of them live in `integrix.operator`. The kernel is any `integrix.expect.Kern
 | `IntegralOperator.adjoint(residual)` | The transpose (K W)ᵀ r, gⱼ = wⱼ ∑ᵢ k(xᵢ, sⱼ) rᵢ. |
 | `IntegralOperator.weighted_adjoint(residual, target_weights)` | The L² adjoint on a target rule, gⱼ = ∑ᵢ k(xᵢ, sⱼ) vᵢ rᵢ. |
 | `IntegralOperator.operator()` | 𝒦 as a `lineax.FunctionLinearOperator`, for solves and their gradients. |
-| `VolterraOperator(scale, decay)` | (𝒱f)(t) = ∫_{t₀}^t α e^(−β(t − s)) f(s) ds as a one-state scan, exact between irregular times for piecewise-linear samples, O(T); `.atoms(times, masses)` applies it to point masses just before each time. |
+| `VolterraOperator(scale, decay)` | (𝒱f)(t) = ∫_{t₀}^t α e^(−β(t − s)) f(s) ds as an associative scan of its one-state recursion, exact between irregular times for piecewise-linear samples, O(T) work with pairwise sums, β ≥ 0; `.atoms(times, masses)` applies it to point masses just before each time. |
 | `causal_quadrature(kernel, times, values)` | The dense O(T²) causal trapezoid quadrature for any kernel, the fallback when the kernel has no recursive form. |
 | `convolution(kernel, grid, *, boundary="constant")` | 𝒦 on a regular grid by FFT for a kernel with `is_translation_invariant = True` (`"constant"` or `"wrap"`); any other kernel gets a dense `IntegralOperator`. |
 

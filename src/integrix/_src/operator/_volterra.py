@@ -15,8 +15,10 @@ import equinox as eqx
 import jax
 import jax.numpy as jnp
 from functax.quad import trapezoid
-from jaxtyping import Array, Float
+from jax.core import Tracer
+from jaxtyping import Array, Float, Shaped
 
+from integrix._src._axes import as_inexact, working_dtype
 from integrix._src.expect._bayes_quad import KernelLike, _gram
 from integrix._src.scan._cumulative import cumulative
 from integrix.exceptions import ValidationError
@@ -102,19 +104,25 @@ class VolterraOperator(eqx.Module):
 
         (𝒱f)(t) = ∫_{t₀}^t α e^(−β(t − s)) f(s) ds,    dy/dt = −β y + α f
 
-    The scan carries y from one time to the next with the exact solution of
-    the ODE over the interval, so the times may be irregular and the cost is
-    linear in their number T, with no Euler step.
+    Each interval carries y with the exact solution of the ODE over it, so
+    the times may be irregular and there is no Euler step; the steps are
+    affine, y ↦ a y + b, and compose by an associative scan whose work is
+    linear in the number of times T and whose sums are pairwise.
 
     Algorithm:
         1. For each interval [tₖ₋₁, tₖ] of width Δ, z = βΔ: the decay e⁻ᶻ and
            the end weights Δ φ₂(z), Δ (φ₁(z) − φ₂(z)) of the samples, exact
            when f is linear on the interval.
-        2. Scan yₖ = e⁻ᶻ yₖ₋₁ + α (Δ φ₂ fₖ₋₁ + Δ (φ₁ − φ₂) fₖ) from y₀ = 0.
+        2. Compose yₖ = e⁻ᶻ yₖ₋₁ + α (Δ φ₂ fₖ₋₁ + Δ (φ₁ − φ₂) fₖ) from y₀ = 0
+           with `jax.lax.associative_scan`.
 
     Attributes:
         scale: α.
         decay: β, non-negative.
+
+    Raises:
+        ValidationError: If α or β is not a scalar, or β is negative (checked
+            here when concrete, and under `jax.jit` by `equinox.error_if`).
 
     Examples:
         With β = 0 the operator is α times the running trapezoid integral:
@@ -137,15 +145,19 @@ class VolterraOperator(eqx.Module):
     decay: Float[Array, ""] = eqx.field(converter=jnp.asarray)
 
     def __check_init__(self) -> None:
-        """Check that α and β are scalars."""
+        """Check that α and β are scalars and, when concrete, that β ≥ 0."""
         if self.scale.ndim != 0 or self.decay.ndim != 0:
             raise ValidationError(
                 "'scale' and 'decay' must be scalars, got shapes "
                 f"{self.scale.shape} and {self.decay.shape}"
             )
+        if not isinstance(self.decay, Tracer) and bool(self.decay < 0):
+            raise ValidationError(
+                f"'decay' must be non-negative, got {float(self.decay)}"
+            )
 
     def __call__(
-        self, times: Float[Array, " time"], values: Float[Array, "*batch time"]
+        self, times: Float[Array, " time"], values: Shaped[Array, "*batch time"]
     ) -> Float[Array, "*batch time"]:
         """Apply 𝒱 to samples of f, linear between the times.
 
@@ -154,7 +166,8 @@ class VolterraOperator(eqx.Module):
             values: The samples fₖ = f(tₖ).
 
         Returns:
-            (𝒱f)(tₖ), zero at t₀.
+            (𝒱f)(tₖ), zero at t₀, in the values' floating dtype (integer and
+            boolean values take that of the times and the coefficients).
 
         Raises:
             ValidationError: If the times are not a non-empty vector or the
@@ -163,28 +176,22 @@ class VolterraOperator(eqx.Module):
         times = jnp.asarray(times)
         values = jnp.asarray(values)
         _check_series(times, values, "values")
-        widths = times[1:] - times[:-1]
-        decayed, left, right = _exponential_weights(self.decay, widths)
-        samples = einx.id("... time -> time ...", values)
-
-        def step(
-            state: Float[Array, "*batch"],
-            interval: tuple[Array, Array, Array, Array, Array],
-        ) -> tuple[Float[Array, "*batch"], Float[Array, "*batch"]]:
-            factor, left_weight, right_weight, before, after = interval
-            # yₖ = e⁻ᶻ yₖ₋₁ + α (wₗ fₖ₋₁ + wᵣ fₖ)
-            forcing = left_weight * before + right_weight * after
-            new_state = factor * state + self.scale * forcing
-            return new_state, new_state
-
-        initial = jnp.zeros(samples.shape[1:], dtype=samples.dtype)
-        intervals = (decayed, left, right, samples[:-1], samples[1:])
-        _, states = jax.lax.scan(step, initial, intervals)
-        stacked = jnp.concatenate([einx.id("... -> 1 ...", initial), states])
-        return einx.id("time ... -> ... time", stacked)
+        dtype = self._dtype(times, values)
+        widths = (times[1:] - times[:-1]).astype(dtype)
+        decay = _checked_decay(self.decay).astype(dtype)
+        _, left, right = _exponential_weights(decay, widths)
+        scale = self.scale.astype(dtype)
+        samples = einx.id("... time -> time ...", values.astype(dtype))
+        # bₖ = α (wₗ fₖ₋₁ + wᵣ fₖ)
+        before = _scale_rows(left, samples[:-1])
+        after = _scale_rows(right, samples[1:])
+        increments = scale * (before + after)
+        # yₖ = e⁻ᶻ yₖ₋₁ + bₖ from y₀ = 0, with −z = −βΔ
+        states = _affine_prefix(-decay * widths, increments)
+        return einx.id("time ... -> ... time", states)
 
     def atoms(
-        self, times: Float[Array, " time"], masses: Float[Array, "*batch time"]
+        self, times: Float[Array, " time"], masses: Shaped[Array, "*batch time"]
     ) -> Float[Array, "*batch time"]:
         """Apply 𝒱 to point masses, just before each time.
 
@@ -197,11 +204,12 @@ class VolterraOperator(eqx.Module):
 
         Args:
             times: The times tⱼ, ascending.
-            masses: The masses mⱼ at them.
+            masses: The masses mⱼ at them (a boolean event mask works).
 
         Returns:
             The left limits (𝒱μ)(tₖ⁻); the mass at tₖ itself is not included,
-            and equal times count in index order.
+            and equal times count in index order. The dtype is the masses'
+            floating dtype, or that of the times and coefficients.
 
         Raises:
             ValidationError: If the times are not a non-empty vector or the
@@ -210,23 +218,77 @@ class VolterraOperator(eqx.Module):
         times = jnp.asarray(times)
         masses = jnp.asarray(masses)
         _check_series(times, masses, "masses")
-        widths = times[1:] - times[:-1]
-        decayed = jnp.exp(-self.decay * widths)
-        weights = einx.id("... time -> time ...", masses)
+        dtype = self._dtype(times, masses)
+        widths = (times[1:] - times[:-1]).astype(dtype)
+        decay = _checked_decay(self.decay).astype(dtype)
+        exponents = -decay * widths
+        decayed = jnp.exp(exponents)
+        weights = einx.id("... time -> time ...", masses.astype(dtype))
+        # bₖ = e^(−β(tₖ − tₖ₋₁)) α mₖ₋₁
+        scaled = self.scale.astype(dtype) * weights[:-1]
+        increments = _scale_rows(decayed, scaled)
+        # yₖ = e^(−β(tₖ − tₖ₋₁)) yₖ₋₁ + bₖ from y₀ = 0
+        states = _affine_prefix(exponents, increments)
+        return einx.id("time ... -> ... time", states)
 
-        def step(
-            state: Float[Array, "*batch"],
-            interval: tuple[Array, Array],
-        ) -> tuple[Float[Array, "*batch"], Float[Array, "*batch"]]:
-            factor, mass = interval
-            # yₖ = e^(−β(tₖ − tₖ₋₁)) (yₖ₋₁ + α mₖ₋₁)
-            new_state = factor * (state + self.scale * mass)
-            return new_state, new_state
+    def _dtype(self, times: Array, values: Array) -> jnp.dtype:
+        """The values' floating dtype, else that of the times, α and β."""
+        coefficients = jnp.result_type(
+            as_inexact(times).dtype,
+            as_inexact(self.scale).dtype,
+            as_inexact(self.decay).dtype,
+        )
+        return working_dtype(values.dtype, coefficients)
 
-        initial = jnp.zeros(weights.shape[1:], dtype=weights.dtype)
-        _, states = jax.lax.scan(step, initial, (decayed, weights[:-1]))
-        stacked = jnp.concatenate([einx.id("... -> 1 ...", initial), states])
-        return einx.id("time ... -> ... time", stacked)
+
+def _scale_rows(
+    factors: Float[Array, " row"], rows: Float[Array, " row *batch"]
+) -> Float[Array, " row *batch"]:
+    """Each row of ``rows`` times its factor.
+
+    A `jax.vmap` rather than an einx pattern, since the associative scan calls
+    it on empty slices, whose sizes einx cannot solve for.
+    """
+    return jax.vmap(jnp.multiply)(factors, rows)
+
+
+def _checked_decay(decay: Float[Array, ""]) -> Float[Array, ""]:
+    """β, with an error under `jax.jit` if it is negative."""
+    return eqx.error_if(decay, decay < 0, "'decay' must be non-negative")
+
+
+def _affine_prefix(
+    exponents: Float[Array, " interval"], increments: Float[Array, " interval *batch"]
+) -> Float[Array, " time *batch"]:
+    """yₖ = e^(lₖ) yₖ₋₁ + bₖ from y₀ = 0, by an associative scan.
+
+    The steps y ↦ e^l y + b compose as (l₁, b₁) then (l₂, b₂) = (l₁ + l₂,
+    e^(l₂) b₁ + b₂), so `jax.lax.associative_scan` builds every yₖ in
+    O(log T) depth and each sum is a tree of O(log T) roundings rather than a
+    chain of T. The decays are kept as exponents l = −βΔ and summed, not
+    multiplied: a factor e^(−βΔ) close to 1 loses most of its digits in
+    float32, and a product of many of them would compound that loss.
+
+    Args:
+        exponents: The exponents lₖ = −βΔₖ, one per interval.
+        increments: The increments bₖ, one per interval.
+
+    Returns:
+        y₀ = 0, y₁, …, y_T.
+    """
+
+    def compose(
+        earlier: tuple[Array, Array], later: tuple[Array, Array]
+    ) -> tuple[Array, Array]:
+        earlier_exponent, earlier_offset = earlier
+        later_exponent, later_offset = later
+        # (l₁, b₁) then (l₂, b₂) = (l₁ + l₂, e^(l₂) b₁ + b₂)
+        carried = _scale_rows(jnp.exp(later_exponent), earlier_offset)
+        return earlier_exponent + later_exponent, carried + later_offset
+
+    _, states = jax.lax.associative_scan(compose, (exponents, increments))
+    start = jnp.zeros((1, *increments.shape[1:]), dtype=increments.dtype)
+    return jnp.concatenate([start, states])
 
 
 def causal_quadrature(

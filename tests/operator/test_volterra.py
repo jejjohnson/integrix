@@ -9,7 +9,7 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
-from _harness import assert_grad_matches_fd, assert_traces
+from _harness import assert_float32_drift, assert_grad_matches_fd, assert_traces
 from jaxtyping import TypeCheckError
 from scipy import integrate
 
@@ -122,6 +122,51 @@ def test_cost_is_linear_in_the_number_of_times() -> None:
         compiled = jax.jit(apply).lower(jnp.ones(count)).compile()
         sizes.append(compiled.memory_analysis().temp_size_in_bytes)
     assert sizes[1] <= 8 * sizes[0] + 4096
+
+
+@pytest.mark.parametrize(
+    ("dtype", "expected"),
+    [(jnp.int32, jnp.float64), (jnp.bool_, jnp.float64), (jnp.float32, jnp.float32)],
+)
+def test_integer_boolean_and_mixed_precision_inputs(dtype, expected) -> None:
+    # float64 times and coefficients under x64; the values' float dtype wins,
+    # and integer or boolean values take the times' and coefficients' dtype
+    times = jnp.array([0.0, 0.3, 1.1, 2.0])
+    operator = VolterraOperator(0.8, 1.2)
+    values = jnp.array([1, 0, 1, 1]).astype(dtype)
+    reference = jnp.array([1.0, 0.0, 1.0, 1.0])
+    sampled = operator(times, values)
+    point_masses = operator.atoms(times, values)
+    assert sampled.dtype == expected
+    assert point_masses.dtype == expected
+    rtol = 1e-6 if expected == jnp.float32 else 1e-14
+    np.testing.assert_allclose(sampled, operator(times, reference), rtol=rtol)
+    np.testing.assert_allclose(
+        point_masses, operator.atoms(times, reference), rtol=rtol
+    )
+
+
+@pytest.mark.parametrize("decay", [0.0, 1e-4])
+def test_float32_stays_close_to_float64_over_a_long_series(decay: float) -> None:
+    # 2 × 10⁵ irregular times: the associative scan sums in a tree, so float32
+    # drifts like a pairwise sum, not like a chain of 2 × 10⁵ additions
+    rng = np.random.default_rng(2)
+    times = jnp.asarray(np.sort(rng.uniform(0.0, 200.0, 200_000)))
+    values = jnp.asarray(rng.uniform(0.5, 1.5, 200_000))
+    for apply in (VolterraOperator(1.0, decay), VolterraOperator(1.0, decay).atoms):
+        assert_float32_drift(lambda f, apply=apply: apply(times, f), values, rtol=2e-6)
+
+
+def test_negative_decay_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="'decay' must be non-negative"):
+        VolterraOperator(1.0, -0.5)
+
+    @jax.jit
+    def apply(decay):
+        return VolterraOperator(1.0, decay)(jnp.arange(3.0), jnp.ones(3))
+
+    with pytest.raises(Exception, match="'decay' must be non-negative"):
+        apply(-0.5)
 
 
 def test_validation() -> None:
