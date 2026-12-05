@@ -708,7 +708,7 @@ wheels = [
 
 [[package]]
 name = "integrix"
-version = "0.0.14"
+version = "0.0.17"
 source = { editable = "." }
 dependencies = [
     { name = "diffrax" },
