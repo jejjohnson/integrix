@@ -11,6 +11,7 @@ from __future__ import annotations
 
 
 __all__ = [
+    "ConvergenceError",
     "IntegrixError",
     "ValidationError",
 ]
@@ -34,5 +35,17 @@ class ValidationError(IntegrixError, ValueError):
     Examples:
         >>> from integrix import ValidationError
         >>> issubclass(ValidationError, ValueError)
+        True
+    """
+
+
+class ConvergenceError(IntegrixError, RuntimeError):
+    """Raised when an iterative solve fails to converge.
+
+    Also a `RuntimeError`, so ``except RuntimeError`` still catches it.
+
+    Examples:
+        >>> from integrix import ConvergenceError
+        >>> issubclass(ConvergenceError, RuntimeError)
         True
     """

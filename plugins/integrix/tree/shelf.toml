@@ -108,6 +108,15 @@ covers = "a kernel summed against a rule at any target points without forming th
 names = ["integrix.operator.IntegralOperator", "integrix.operator.convolution"]
 
 [[entries]]
+file = "integral-equations"
+title = "Integral equations of the second kind"
+role = "strategy"
+unit = "integrals"
+skill = "quadrature-and-expectations-with-integrix"
+covers = "a Fredholm equation of the second kind solved by the quadrature method on a rule, its Nyström interpolant, and gradients through the solve"
+names = ["integrix.operator.SecondKindSolution", "integrix.operator.solve_second_kind"]
+
+[[entries]]
 file = "greens-functions"
 title = "Green's functions"
 role = "primitive"
@@ -134,10 +143,11 @@ title = "Errors, the version and what to install"
 role = "setup"
 unit = "integrals"
 skill = "quadrature-and-expectations-with-integrix"
-covers = "the two exceptions, which checks still run under jit, the version string and the packages integrix brings with it"
+covers = "the three exceptions, which checks still run under jit, the version string and the packages integrix brings with it"
 names = [
-    "integrix.IntegrixError", "integrix.ValidationError",
-    "integrix.__version__", "integrix.exceptions.IntegrixError",
+    "integrix.ConvergenceError", "integrix.IntegrixError",
+    "integrix.ValidationError", "integrix.__version__",
+    "integrix.exceptions.ConvergenceError", "integrix.exceptions.IntegrixError",
     "integrix.exceptions.ValidationError",
 ]
 

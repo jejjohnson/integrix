@@ -17,14 +17,14 @@ It is one package, `src/integrix/`. Logic lives in `integrix._src.<area>`, and e
 | Module | Owns | Lands in |
 |---|---|---|
 | `_typing.py` | PEP 695 aliases and protocols shared across areas (`Axes`, `RuleLike`) | #14, #16 |
-| `exceptions.py` | `IntegrixError` and its subclass `ValidationError` (also a `ValueError`) | #14 |
+| `exceptions.py` | `IntegrixError` and its subclasses `ValidationError` (also a `ValueError`) and `ConvergenceError` (also a `RuntimeError`) | #14, #137 |
 | `rule` | `Integral`, `integrate` and `weighted_mean`: weights against samples over one axis or several | Wave 0 (#16) |
 | `scan` | `cumulative`: running integrals, forward and reverse, by `associative_scan` | Wave 0 (#17) |
 | `march` | the steppers: eight diffrax solvers moved in from finitevolX, and `AbstractStepper` with its own loop for AB2, leapfrog-RAF and split-explicit; IMEX and step-size control | Wave 1 (#19, #20, #21) |
 | `adjoint` | `Checkpointed` and `Truncated` backward sweeps, reverse scans, `to_diffrax_adjoint` | Wave 2 (#22, #23) |
 | `adapt` | adaptive Gauss–Kronrod, tanh–sinh, Romberg and cumulative adaptive integrals | Wave 3 (#24, #25) |
 | `expect` | Monte Carlo, randomised quasi-Monte Carlo and importance-sampling expectations | Wave 4 (#27) |
-| `operator` | integral operators: a kernel summed against a rule at any targets, its adjoints and FFT form | geostack#372 (#135) |
+| `operator` | integral operators: a kernel summed against a rule at any targets, its adjoints and FFT form; Fredholm equations of the second kind | geostack#372 (#135, #137) |
 | `green` | free-space Green's kernels (Poisson, screened Poisson, heat) with cell averages, and `green_operator` | geostack#372 (#136) |
 
 ### Boundaries

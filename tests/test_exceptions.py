@@ -8,17 +8,17 @@ from __future__ import annotations
 
 import pytest
 
-from integrix import IntegrixError, ValidationError
+from integrix import ConvergenceError, IntegrixError, ValidationError
 
 
-@pytest.mark.parametrize("error", [ValidationError])
+@pytest.mark.parametrize("error", [ConvergenceError, ValidationError])
 def test_every_error_derives_from_the_base(error: type[Exception]) -> None:
     assert issubclass(error, IntegrixError)
 
 
 @pytest.mark.parametrize(
     ("error", "stdlib_base"),
-    [(ValidationError, ValueError)],
+    [(ConvergenceError, RuntimeError), (ValidationError, ValueError)],
 )
 def test_errors_alias_the_closest_stdlib_exception(
     error: type[Exception], stdlib_base: type[Exception]

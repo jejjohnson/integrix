@@ -7,6 +7,8 @@ graph TD
     E[Exception] --> F[IntegrixError]
     V[ValueError] --> VE[ValidationError]
     F --> VE
+    R[RuntimeError] --> CE[ConvergenceError]
+    F --> CE
 ```
 
 ::: integrix.exceptions

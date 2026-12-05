@@ -14,12 +14,13 @@ Examples:
 
 from __future__ import annotations
 
-from integrix.exceptions import IntegrixError, ValidationError
+from integrix.exceptions import ConvergenceError, IntegrixError, ValidationError
 
 
 __version__ = "0.0.16"
 
 __all__ = [
+    "ConvergenceError",
     "IntegrixError",
     "ValidationError",
     "__version__",
