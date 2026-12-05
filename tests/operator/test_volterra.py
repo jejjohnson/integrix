@@ -180,6 +180,7 @@ def test_a_closed_over_concrete_decay_builds_under_jit() -> None:
     with pytest.raises(ValidationError, match="'decay' must be non-negative"):
         jax.jit(lambda t: VolterraOperator(1.0, negative)(t, jnp.ones(3)))(times)
 
+
 def test_validation() -> None:
     operator = VolterraOperator(1.0, 1.0)
     # jaxtyping's hook sees shape mismatches first here; the checks are for users
