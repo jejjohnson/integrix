@@ -156,8 +156,8 @@ Load a skill only when its card's last line applies.
 #### State space · ③ ④ · skill `gaussx:gaussians-and-recipes`
 
 - **Provides.** Linear-Gaussian state-space models: SDE kernels, their discretisation, filters, smoothers and site updates.
-- **Nouns.** `gaussx.MaternSDE`, `gaussx.PeriodicSDE`, `gaussx.SumSDE`, `gaussx.ProductSDE`; `gaussx.FilterState`; `gaussx.GaussianSites`.
-- **Verbs.** `gaussx.discretize_mfd(F, Q_c, dt)`; `gaussx.kalman_filter`, `gaussx.rts_smoother`; `gaussx.parallel_kalman_filter`, `gaussx.parallel_rts_smoother`; `gaussx.nonlinear_kalman_filter`; `gaussx.cvi_update_sites`.
+- **Nouns.** `gaussx_infer.MaternSDE`, `gaussx_infer.PeriodicSDE`, `gaussx_infer.SumSDE`, `gaussx_infer.ProductSDE`; `gaussx_infer.FilterState`; `gaussx_infer.GaussianSites`.
+- **Verbs.** `gaussx_infer.discretize_mfd(F, Q_c, dt)`; `gaussx_infer.kalman_filter`, `gaussx_infer.rts_smoother`; `gaussx_infer.parallel_kalman_filter`, `gaussx_infer.parallel_rts_smoother`; `gaussx_infer.nonlinear_kalman_filter`; `gaussx_infer.cvi_update_sites`.
 - **Adverbs.** `solver=` on the filter and the smoother; `mask=` for missing observations; an integrator for the nonlinear filter.
 - **Keep.** The filter predicts before each update, so `observations[0]` observes the first predicted state; `rts_smoother` takes the `FilterState` the filter returned.
 - **Never.** Write a predict and update loop or a backward pass by hand.
@@ -166,10 +166,10 @@ Load a skill only when its card's last line applies.
 #### Quadrature · ② to ④ · skill `gaussx:gaussians-and-recipes`
 
 - **Provides.** Expectations of a function under a Gaussian, and the likelihoods they are taken of.
-- **Nouns.** `gaussx.GaussianState(mean, cov)`; `gaussx.GaussianLikelihood`, `gaussx.PoissonLikelihood`, `gaussx.BernoulliLikelihood`, `gaussx.StudentTLikelihood`.
-- **Verbs.** `gaussx.expected_log_likelihood(likelihood, state, integrator)`, `gaussx.elbo`, `gaussx.mean_expectation(fn, state, integrator)`, `gaussx.moment_match`, `gaussx.ep_tilted_moments`.
-- **Adverbs.** The integrator: `gaussx.GaussHermiteIntegrator`, `gaussx.UnscentedIntegrator`, `gaussx.CubatureIntegrator`, `gaussx.TaylorIntegrator`, `gaussx.MonteCarloIntegrator`.
-- **Keep.** Only `gaussx.GaussianLikelihood` has a closed form; every other likelihood needs an integrator, and a function above gaussx takes it as an argument.
+- **Nouns.** `gaussx_infer.GaussianState(mean, cov)`; `gaussx_infer.GaussianLikelihood`, `gaussx_infer.PoissonLikelihood`, `gaussx_infer.BernoulliLikelihood`, `gaussx_infer.StudentTLikelihood`.
+- **Verbs.** `gaussx_infer.expected_log_likelihood(likelihood, state, integrator)`, `gaussx_infer.elbo`, `gaussx_infer.mean_expectation(fn, state, integrator)`, `gaussx_infer.moment_match`, `gaussx_infer.ep_tilted_moments`.
+- **Adverbs.** The integrator: `gaussx_infer.GaussHermiteIntegrator`, `gaussx_infer.UnscentedIntegrator`, `gaussx_infer.CubatureIntegrator`, `gaussx_infer.TaylorIntegrator`, `gaussx_infer.MonteCarloIntegrator`.
+- **Keep.** Only `gaussx_infer.GaussianLikelihood` has a closed form; every other likelihood needs an integrator, and a function above gaussx takes it as an argument.
 - **Never.** Write Gauss–Hermite or sigma points and weights by hand; use Gauss–Hermite on a long vector, where it costs `order ** N` points.
 - **One rung down.** Open `gaussx:gaussians-and-recipes` and its `likelihoods`, `integrators` or `expectations` entry to write a new likelihood.
 
