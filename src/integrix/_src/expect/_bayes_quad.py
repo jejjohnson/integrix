@@ -65,6 +65,16 @@ class KernelLike(Protocol):
     they return averages, not volumes. A kernel with `AnalyticalPsiStatistics`
     supplies Gaussian kernel means through ``psi1``.
 
+    `integrix.operator` looks up three more optional extras by name:
+
+    - ``features(x)``: (P, D) → (P, R) features with k(x, x′) = φ(x)ᵀ φ(x′),
+      which `IntegralOperator` uses for its low-rank path.
+    - ``cell_average(cell_size)``: (D,) → (), the kernel averaged over a cell
+      of that size centred on the source, used in place of k(x, x) where a
+      singular kernel meets a coincident point.
+    - ``is_translation_invariant``: an attribute, ``True`` when k(x, x′)
+      depends only on x − x′, which lets `convolution` use the FFT.
+
     Examples:
         >>> import jax.numpy as jnp
         >>> class Linear:

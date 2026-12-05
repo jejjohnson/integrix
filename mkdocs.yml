@@ -76,6 +76,7 @@ nav:
   - Adjoints: adjoint.md
   - Expectations: expect.md
   - Marches: march.md
+  - Integral operators: operator.md
   - Rules: rule.md
   - Scans: scan.md
   - Type aliases: typing.md

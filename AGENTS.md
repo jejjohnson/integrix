@@ -24,6 +24,7 @@ It is one package, `src/integrix/`. Logic lives in `integrix._src.<area>`, and e
 | `adjoint` | `Checkpointed` and `Truncated` backward sweeps, reverse scans, `to_diffrax_adjoint` | Wave 2 (#22, #23) |
 | `adapt` | adaptive Gauss–Kronrod, tanh–sinh, Romberg and cumulative adaptive integrals | Wave 3 (#24, #25) |
 | `expect` | Monte Carlo, randomised quasi-Monte Carlo and importance-sampling expectations | Wave 4 (#27) |
+| `operator` | integral operators: a kernel summed against a rule at any targets, its adjoints and FFT form | geostack#372 (#135) |
 
 ### Boundaries
 

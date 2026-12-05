@@ -108,6 +108,7 @@ Open the one the task needs; do not read them all.
 | ② strategy | [Adaptive quadrature](shelf/adaptive-quadrature.md) | an integrand integrated to a tolerance with an error estimate: peaked, smooth, singular at an end, or on an infinite interval | 3 |
 | ② strategy | [Expectations](shelf/expectations.md) | an expectation with its standard error by Monte Carlo, quasi-Monte Carlo or importance sampling, the diagnostics and resampling of importance weights, and log-expectations of heavy-tailed integrands | 13 |
 | ① primitive | [Kernel means](shelf/kernel-means.md) | integrals of a kernel against a measure (a box, a weighted box, a sphere, samples or a Gaussian): kernel means, the initial error, the kernel-mean protocol of closed forms, and the kernel expectations Ψ₀, Ψ₁ and Ψ₂ of an uncertain Gaussian input | 10 |
+| ① primitive | [Integral operators](shelf/integral-operators.md) | a kernel summed against a rule at any target points without forming the kernel matrix, its transpose and L² adjoint, a lineax view, and the FFT form on a regular grid | 2 |
 | ② strategy | [Bayesian quadrature](shelf/bayesian-quadrature.md) | an integral from a few expensive evaluations with a posterior standard deviation, and the worst-case error of any rule against a measure | 2 |
 | setup | [Errors, the version and what to install](shelf/errors-and-installs.md) | the two exceptions, which checks still run under jit, the version string and the packages integrix brings with it | 5 |
 <!-- shelf:end -->
