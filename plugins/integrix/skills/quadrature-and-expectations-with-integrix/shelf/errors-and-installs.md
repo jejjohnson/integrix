@@ -11,10 +11,11 @@ Open this when a call raises, when you write an `except` clause around integrix,
 |---|---|
 | `integrix.IntegrixError` | The base class of every exception integrix raises. |
 | `integrix.ValidationError` | An argument failed validation. Also a `ValueError`. |
-| `integrix.exceptions.IntegrixError`, `integrix.exceptions.ValidationError` | The same two classes at the module that defines them. |
+| `integrix.ConvergenceError` | An iterative solve (a second-kind integral equation) did not converge. Also a `RuntimeError`. |
+| `integrix.exceptions.ConvergenceError`, `integrix.exceptions.IntegrixError`, `integrix.exceptions.ValidationError` | The same three classes at the module that defines them. |
 | `integrix.__version__` | The version string, `major.minor.patch`. |
 
-The top level holds only these names. Everything else is reached through its area module: `integrix.rule`, `integrix.scan`, `integrix.adapt`, `integrix.expect`, `integrix.march`, `integrix.adjoint`.
+The top level holds only these names. Everything else is reached through its area module: `integrix.rule`, `integrix.scan`, `integrix.adapt`, `integrix.expect`, `integrix.march`, `integrix.adjoint`, `integrix.operator`, `integrix.green`.
 
 ## Use it
 
@@ -22,7 +23,7 @@ The top level holds only these names. Everything else is reached through its are
 import jax.numpy as jnp
 
 import integrix
-from integrix import IntegrixError, ValidationError
+from integrix import ConvergenceError, IntegrixError, ValidationError
 from integrix.adapt import GaussKronrod
 from integrix.rule import integrate
 
@@ -30,6 +31,9 @@ assert integrix.exceptions.ValidationError is ValidationError
 assert integrix.exceptions.IntegrixError is IntegrixError
 assert issubclass(ValidationError, IntegrixError) and issubclass(
     ValidationError, ValueError
+)
+assert issubclass(ConvergenceError, IntegrixError) and issubclass(
+    ConvergenceError, RuntimeError
 )
 assert all(part.isdigit() for part in integrix.__version__.split(".")[:3])
 
