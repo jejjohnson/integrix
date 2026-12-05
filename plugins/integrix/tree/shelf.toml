@@ -15,6 +15,7 @@
 "integrix.march" = "src/integrix/march.py"
 "integrix.adjoint" = "src/integrix/adjoint.py"
 "integrix.operator" = "src/integrix/operator.py"
+"integrix.green" = "src/integrix/green.py"
 
 [skills.quadrature-and-expectations-with-integrix]
 builds_on_units = []
@@ -105,6 +106,18 @@ unit = "integrals"
 skill = "quadrature-and-expectations-with-integrix"
 covers = "a kernel summed against a rule at any target points without forming the kernel matrix, its transpose and L² adjoint, a lineax view, and the FFT form on a regular grid"
 names = ["integrix.operator.IntegralOperator", "integrix.operator.convolution"]
+
+[[entries]]
+file = "greens-functions"
+title = "Green's functions"
+role = "primitive"
+unit = "integrals"
+skill = "quadrature-and-expectations-with-integrix"
+covers = "the free-space Green's functions of the Poisson, screened-Poisson and heat equations as kernels, their averages over a cell, and the Green's operator that applies one to a field of sources"
+names = [
+    "integrix.green.HeatGreen", "integrix.green.PoissonGreen",
+    "integrix.green.ScreenedPoissonGreen", "integrix.green.green_operator",
+]
 
 [[entries]]
 file = "bayesian-quadrature"
