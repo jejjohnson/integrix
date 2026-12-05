@@ -77,6 +77,7 @@ nav:
   - Expectations: expect.md
   - Marches: march.md
   - Integral operators: operator.md
+  - Green's functions: green.md
   - Rules: rule.md
   - Scans: scan.md
   - Type aliases: typing.md

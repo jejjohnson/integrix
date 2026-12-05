@@ -22,6 +22,7 @@ SUBMODULES = [
     "adjoint",
     "exceptions",
     "expect",
+    "green",
     "march",
     "operator",
     "rule",
