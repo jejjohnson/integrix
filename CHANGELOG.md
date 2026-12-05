@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.18](https://github.com/jejjohnson/integrix/compare/v0.0.17...v0.0.18) (2026-12-05)
+
+
+### Bug Fixes
+
+* **operator:** check a concrete VolterraOperator decay in NumPy, so it builds under jax.jit ([#145](https://github.com/jejjohnson/integrix/issues/145)) ([f3b5b40](https://github.com/jejjohnson/integrix/commit/f3b5b40252dd742cd67bd38bbcc419cb6994eafe)), closes [#144](https://github.com/jejjohnson/integrix/issues/144)
+
 ## [0.0.17](https://github.com/jejjohnson/integrix/compare/v0.0.16...v0.0.17) (2026-12-05)
 
 
