@@ -129,7 +129,7 @@ Each card below says what a library under this skill guarantees.
 A card is enough to call it.
 Load a skill only when its card's last line applies.
 
-### functax · base dependency · 1 of 9 units
+### functax · base dependency · 2 of 10 units
 
 #### Interpolation · ① ②, setup · skill `functax:interpolation-with-functax`
 
@@ -141,10 +141,38 @@ Load a skill only when its card's last line applies.
 - **Never.** Write a `searchsorted`, a gather with hand-made weights or a scatter-add for the adjoint; never differentiate through a plan's construction when `plan.adjoint` is what you need.
 - **One rung down.** Open `functax:interpolation-with-functax` to choose a scheme, set the policies, regrid conservatively, krige or write a new scheme.
 
-### gaussx · base dependency · 0 of 7 units
+#### Quadrature · ⓪ ① · skill `functax:bases-quadrature-and-transforms`
 
-It uses fewer than 3 names of each unit, so no card. The front door is `gaussx:structured-gaussian-linalg`.
+- **Provides.** Quadrature rules as data: nodes and weights, with ∫ g ≈ ∑ₙ wₙ g(xₙ).
+- **Nouns.** `functax.quad.Rule`, `functax.quad.SphereRule`, `functax.quad.CurveRule`, each with `.nodes` and `.weights`.
+- **Verbs.** On an interval: `functax.quad.gauss_legendre`, `functax.quad.clenshaw_curtis`, `functax.quad.trapezoid`, `functax.quad.simpson`. On the sphere: `functax.quad.sphere_gauss_legendre`, `functax.quad.sphere_healpix`, `functax.quad.sphere_latlon`, `functax.quad.sphere_fibonacci`. On a grid's cells: `functax.quad.cell_area`. Along a transect: `functax.quad.polyline`.
+- **Adverbs.** `interval=(a, b)` on the 1-D rules; `radius=` on the sphere rules; `sphere_radius=` and `unit=` on `functax.quad.cell_area` for a lon/lat grid.
+- **Keep.** A rule only holds nodes and weights: you evaluate the integrand at `rule.nodes` and contract with `rule.weights`.
+- **Never.** Hard-code Gauss nodes, or weight a lon/lat grid by `cos(lat)` by hand: the sphere rules carry exact cell areas.
+- **One rung down.** Open `functax:bases-quadrature-and-transforms` to choose a rule for an accuracy, or to integrate a flux across a curve with its normals.
 
-Used by (pointers, not skills to load): gridax, plumax, sesmax, tracerax, vardax.
+### gaussx · base dependency · 2 of 7 units
+
+#### State space · ③ ④ · skill `gaussx:gaussians-and-recipes`
+
+- **Provides.** Linear-Gaussian state-space models: SDE kernels, their discretisation, filters, smoothers and site updates.
+- **Nouns.** `gaussx.MaternSDE`, `gaussx.PeriodicSDE`, `gaussx.SumSDE`, `gaussx.ProductSDE`; `gaussx.FilterState`; `gaussx.GaussianSites`.
+- **Verbs.** `gaussx.discretize_mfd(F, Q_c, dt)`; `gaussx.kalman_filter`, `gaussx.rts_smoother`; `gaussx.parallel_kalman_filter`, `gaussx.parallel_rts_smoother`; `gaussx.nonlinear_kalman_filter`; `gaussx.cvi_update_sites`.
+- **Adverbs.** `solver=` on the filter and the smoother; `mask=` for missing observations; an integrator for the nonlinear filter.
+- **Keep.** The filter predicts before each update, so `observations[0]` observes the first predicted state; `rts_smoother` takes the `FilterState` the filter returned.
+- **Never.** Write a predict and update loop or a backward pass by hand.
+- **One rung down.** Open `gaussx:gaussians-and-recipes` and its `kalman`, `nonlinear-filtering` or `sde-kernels` entry to add a model or a filter variant.
+
+#### Quadrature · ② to ④ · skill `gaussx:gaussians-and-recipes`
+
+- **Provides.** Expectations of a function under a Gaussian, and the likelihoods they are taken of.
+- **Nouns.** `gaussx.GaussianState(mean, cov)`; `gaussx.GaussianLikelihood`, `gaussx.PoissonLikelihood`, `gaussx.BernoulliLikelihood`, `gaussx.StudentTLikelihood`.
+- **Verbs.** `gaussx.expected_log_likelihood(likelihood, state, integrator)`, `gaussx.elbo`, `gaussx.mean_expectation(fn, state, integrator)`, `gaussx.moment_match`, `gaussx.ep_tilted_moments`.
+- **Adverbs.** The integrator: `gaussx.GaussHermiteIntegrator`, `gaussx.UnscentedIntegrator`, `gaussx.CubatureIntegrator`, `gaussx.TaylorIntegrator`, `gaussx.MonteCarloIntegrator`.
+- **Keep.** Only `gaussx.GaussianLikelihood` has a closed form; every other likelihood needs an integrator, and a function above gaussx takes it as an argument.
+- **Never.** Write Gauss–Hermite or sigma points and weights by hand; use Gauss–Hermite on a long vector, where it costs `order ** N` points.
+- **One rung down.** Open `gaussx:gaussians-and-recipes` and its `likelihoods`, `integrators` or `expectations` entry to write a new likelihood.
+
+Used by (pointers, not skills to load): filterax, gridax, plumax, pyrox, sesmax, tracerax, vardax.
 
 <!-- skill-tree:end -->
