@@ -11,7 +11,7 @@ All of them live in `integrix.operator`. The kernel is any `integrix.expect.Kern
 
 | Name | What it is |
 |---|---|
-| `IntegralOperator(kernel, rule, targets, chunk=1024)` | 𝒦 from the N node values to the M targets, applied in blocks of `chunk` targets so K is never formed; `__call__(values)` batches over leading axes and has a custom VJP whose values part is `adjoint`. |
+| `IntegralOperator(kernel, rule, targets, chunk=1024)` | 𝒦 from the N node values to the M targets, applied in blocks of `chunk` targets so K is never formed; `__call__(values)` batches over leading axes, returns the values' dtype, and recomputes each block on the backward pass, so reverse mode keeps the same memory; forward mode and Hessians work. |
 | `IntegralOperator.adjoint(residual)` | The transpose (K W)ᵀ r, gⱼ = wⱼ ∑ᵢ k(xᵢ, sⱼ) rᵢ. |
 | `IntegralOperator.weighted_adjoint(residual, target_weights)` | The L² adjoint on a target rule, gⱼ = ∑ᵢ k(xᵢ, sⱼ) vᵢ rᵢ. |
 | `IntegralOperator.operator()` | 𝒦 as a `lineax.FunctionLinearOperator`, for solves and their gradients. |

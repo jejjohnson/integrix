@@ -52,6 +52,9 @@ def test_rank_one_kernel_is_solved_to_rounding() -> None:
     np.testing.assert_allclose(solution.values, 1.5 * nodes, rtol=0, atol=1e-15)
 
 
+# errors below this are rounding, not the method's
+_ROUNDING = 1e-14
+
 # the design page's §5 errors of the interpolant against N = 64, max over 101 points
 MEASURED = {
     "gauss_legendre": {4: 4e-5, 8: 5e-12, 16: 2e-16},
@@ -73,8 +76,11 @@ def test_interpolant_converges_as_the_prototype_measured(name: str) -> None:
     for count, measured in MEASURED[name].items():
         solution = solve_second_kind(Gaussian(), _rule(name, count), _cosine, 0.5)
         error = float(jnp.max(jnp.abs(solution.at(points) - expected)))
-        # within a factor of 1.5 of the measured error (the issue's gate)
-        assert measured / 1.5 <= error <= 1.5 * measured, (count, error)
+        # within a factor of 1.5 of the measured error (the issue's gate); at
+        # rounding level (N = 16 with Gauss–Legendre) only the upper bound holds
+        assert error <= 1.5 * measured, (count, error)
+        if measured > _ROUNDING:
+            assert error >= measured / 1.5, (count, error)
 
 
 def test_interpolant_equals_the_nodal_values_at_the_nodes() -> None:
@@ -135,6 +141,17 @@ def test_gradients_in_f_and_lambda_match_finite_differences() -> None:
         return solution.at(points)
 
     assert_grad_matches_fd(interpolant, (jnp.asarray(1.3), jnp.asarray(0.4)))
+
+
+def test_interpolant_has_forward_mode_derivatives() -> None:
+    # jacfwd of the interpolant in its points equals central differences
+    rule = gauss_legendre(8, (0.0, 1.0))
+    solution = solve_second_kind(Gaussian(), rule, _cosine, 0.5)
+    points = jnp.array([[0.2], [0.7]])
+    jacobian = jax.jacfwd(solution.at)(points)
+    step = 1e-6
+    difference = (solution.at(points + step) - solution.at(points - step)) / (2 * step)
+    np.testing.assert_allclose(jnp.diagonal(jacobian[:, :, 0]), difference, rtol=1e-7)
 
 
 def test_solve_runs_under_jit() -> None:

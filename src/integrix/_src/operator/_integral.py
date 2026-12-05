@@ -8,8 +8,6 @@ grid by FFT.
 
 from __future__ import annotations
 
-from typing import Any
-
 import einx
 import equinox as eqx
 import jax
@@ -18,6 +16,7 @@ import lineax as lx
 from jax.core import Tracer
 from jaxtyping import Array, Float
 
+from integrix._src._axes import as_inexact, working_dtype
 from integrix._src.expect._bayes_quad import KernelLike, _gram
 from integrix._typing import RuleLike
 from integrix.exceptions import ValidationError
@@ -117,10 +116,13 @@ class IntegralOperator(eqx.Module):
            with w ⊙ f over the nodes, so memory is O(chunk × N), never
            O(M × N).
 
-    On the dense path ``__call__`` has a custom VJP: the cotangent of the
-    values is `adjoint`, and the cotangent of the operator's own arrays (a
-    kernel's parameters, the targets, the rule) is taken through the same
-    blocks recomputed, so the backward pass keeps the forward pass's memory.
+    Each block's kernel matrix is recomputed rather than stored
+    (`jax.checkpoint`), so reverse mode keeps the forward pass's memory: the
+    derivative in the values is the blocked transpose, `adjoint`, and the
+    kernel's parameters, the targets and the rule are differentiated through
+    the same recomputed blocks. Forward mode (`jax.jvp`, `jax.jacfwd`) and
+    Hessians work as for any JAX function. The result takes the values'
+    floating dtype (the rule and the kernel are cast to it).
 
     Attributes:
         kernel: k, any `KernelLike` (``pairwise(x, x′)`` at one pair of
@@ -213,7 +215,7 @@ class IntegralOperator(eqx.Module):
         self._check_last_axis(values, "values", self.num_nodes)
         if _has_features(self.kernel):
             return _low_rank_apply(self, values)
-        return _dense_apply_vjp((self, values))
+        return _dense_apply(self, values)
 
     def adjoint(
         self, residual: Float[Array, "*batch target"]
@@ -238,6 +240,7 @@ class IntegralOperator(eqx.Module):
         self._check_last_axis(residual, "residual", self.targets.shape[0])
         _, weights = _rule_arrays(self.rule)
         kernel_sum = _transpose_sum(self, residual)
+        weights = weights.astype(kernel_sum.dtype)
         return einx.multiply("... node, node -> ... node", kernel_sum, weights)
 
     def weighted_adjoint(
@@ -280,8 +283,8 @@ class IntegralOperator(eqx.Module):
     def operator(self) -> lx.FunctionLinearOperator:
         """𝒦 as a lineax operator from the N node values to the M targets.
 
-        Its ``mv`` is ``__call__`` without the custom VJP, so lineax can
-        transpose it and differentiate a solve through it.
+        Its ``mv`` is ``__call__`` without the shape check; lineax transposes
+        it and differentiates a solve through it.
 
         Returns:
             The operator, on vectors of the rule's dtype.
@@ -291,7 +294,7 @@ class IntegralOperator(eqx.Module):
         return lx.FunctionLinearOperator(self._plain_apply, structure)
 
     def _plain_apply(self, values: Float[Array, " node"]) -> Float[Array, " target"]:
-        """``__call__`` without validation or the custom VJP."""
+        """``__call__`` without the shape check."""
         if _has_features(self.kernel):
             return _low_rank_apply(self, values)
         return _dense_apply(self, values)
@@ -300,10 +303,13 @@ class IntegralOperator(eqx.Module):
 def _low_rank_apply(
     operator: IntegralOperator, values: Float[Array, "*batch node"]
 ) -> Float[Array, "*batch target"]:
-    """φ(x)ᵀ (Φ_sᵀ (w ⊙ f)) for a kernel with features."""
+    """φ(x)ᵀ (Φ_sᵀ (w ⊙ f)) for a kernel with features, in the values' dtype."""
     nodes, weights = _rule_arrays(operator.rule)
-    target_features = operator.kernel.features(operator.targets)  # ty: ignore[unresolved-attribute]
-    node_features = operator.kernel.features(nodes)  # ty: ignore[unresolved-attribute]
+    dtype = working_dtype(values.dtype, as_inexact(weights).dtype)
+    values = values.astype(dtype)
+    weights = weights.astype(dtype)
+    target_features = operator.kernel.features(operator.targets).astype(dtype)  # ty: ignore[unresolved-attribute]
+    node_features = operator.kernel.features(nodes).astype(dtype)  # ty: ignore[unresolved-attribute]
     # gⱼ = wⱼ fⱼ
     weighted = einx.multiply("... node, node -> ... node", values, weights)
     # c = Φ_sᵀ (w ⊙ f)
@@ -319,32 +325,34 @@ def _low_rank_apply(
 def _dense_apply(
     operator: IntegralOperator,
     values: Float[Array, "*batch node"],
-    *,
-    remat: bool = False,
 ) -> Float[Array, "*batch target"]:
     """∑ⱼ k(xᵢ, sⱼ) wⱼ fⱼ over blocks of targets, K never formed whole.
+
+    Each block's kernel matrix is recomputed on the backward pass
+    (`jax.checkpoint`), so reverse mode keeps O(chunk × N) memory; the sum
+    runs in the values' floating dtype.
 
     Args:
         operator: The operator.
         values: The values fⱼ.
-        remat: Recompute each block's kernel matrix on the backward pass
-            (`jax.checkpoint`), so reverse mode keeps O(chunk × N) memory.
 
     Returns:
         (𝒦f)(xᵢ) at the targets.
     """
     nodes, weights = _rule_arrays(operator.rule)
+    dtype = working_dtype(values.dtype, as_inexact(weights).dtype)
+    values = values.astype(dtype)
+    weights = weights.astype(dtype)
     num_targets = operator.targets.shape[0]
     # gⱼ = wⱼ fⱼ
     weighted = einx.multiply("... node, node -> ... node", values, weights)
     blocks = _target_blocks(operator.targets, operator.chunk)
 
     def block_apply(block: Float[Array, "chunk dim"]) -> Float[Array, "*batch chunk"]:
-        gram = _gram(operator.kernel, block, nodes)
+        gram = _gram(operator.kernel, block, nodes).astype(dtype)
         return einx.dot("chunk node, ... node -> ... chunk", gram, weighted)
 
-    mapped = jax.checkpoint(block_apply) if remat else block_apply
-    stacked = jax.lax.map(mapped, blocks)
+    stacked = jax.lax.map(jax.checkpoint(block_apply), blocks)
     padded = einx.id("block ... chunk -> ... (block chunk)", stacked)
     return padded[..., :num_targets]
 
@@ -361,10 +369,13 @@ def _transpose_sum(
     Returns:
         The kernel-weighted sum at each node.
     """
-    nodes, _ = _rule_arrays(operator.rule)
+    nodes, weights = _rule_arrays(operator.rule)
+    # one dtype for the residual, every block of K and the running total
+    dtype = working_dtype(residual.dtype, as_inexact(weights).dtype)
+    residual = residual.astype(dtype)
     if _has_features(operator.kernel):
-        target_features = operator.kernel.features(operator.targets)  # ty: ignore[unresolved-attribute]
-        node_features = operator.kernel.features(nodes)  # ty: ignore[unresolved-attribute]
+        target_features = operator.kernel.features(operator.targets).astype(dtype)  # ty: ignore[unresolved-attribute]
+        node_features = operator.kernel.features(nodes).astype(dtype)  # ty: ignore[unresolved-attribute]
         # c = Φ_xᵀ r
         coefficients = einx.dot(
             "target feature, ... target -> ... feature", target_features, residual
@@ -383,7 +394,6 @@ def _transpose_sum(
     residual_blocks = einx.id(
         "... (block chunk) -> block ... chunk", padded, chunk=chunk
     )
-    dtype = jnp.result_type(residual.dtype, nodes.dtype)
     initial = jnp.zeros((*residual.shape[:-1], nodes.shape[0]), dtype=dtype)
 
     def step(
@@ -393,67 +403,13 @@ def _transpose_sum(
         ],
     ) -> tuple[Float[Array, "*batch node"], None]:
         block, block_residual = block_and_residual
-        gram = _gram(operator.kernel, block, nodes)
+        gram = _gram(operator.kernel, block, nodes).astype(dtype)
         return total + einx.dot(
             "chunk node, ... chunk -> ... node", gram, block_residual
         ), None
 
     total, _ = jax.lax.scan(step, initial, (blocks, residual_blocks))
     return total
-
-
-@eqx.filter_custom_vjp
-def _dense_apply_vjp(
-    operator_and_values: tuple[IntegralOperator, Float[Array, "*batch node"]],
-) -> Float[Array, "*batch target"]:
-    """The dense apply, with `IntegralOperator.adjoint` as its backward pass."""
-    operator, values = operator_and_values
-    return _dense_apply(operator, values)
-
-
-@_dense_apply_vjp.def_fwd
-def _dense_apply_fwd(
-    perturbed: Any,
-    operator_and_values: tuple[IntegralOperator, Float[Array, "*batch node"]],
-) -> tuple[Float[Array, "*batch target"], None]:
-    """The forward pass; nothing is saved, the backward pass recomputes."""
-    del perturbed
-    operator, values = operator_and_values
-    return _dense_apply(operator, values), None
-
-
-@_dense_apply_vjp.def_bwd
-def _dense_apply_bwd(
-    residuals: None,
-    cotangent: Float[Array, "*batch target"],
-    perturbed: Any,
-    operator_and_values: tuple[IntegralOperator, Float[Array, "*batch node"]],
-) -> tuple[Any, Float[Array, "*batch node"] | None]:
-    """Cotangents of the operator's arrays and of the values.
-
-    The values get 𝒦ᵀ r̄ from `IntegralOperator.adjoint`; the operator's own
-    arrays, only when some are differentiated, get the VJP of the blocked
-    apply with each block recomputed.
-    """
-    del residuals
-    operator, values = operator_and_values
-    operator_perturbed, values_perturbed = perturbed
-    values_cotangent = operator.adjoint(cotangent) if values_perturbed else None
-    if not any(jax.tree.leaves(operator_perturbed)):
-        operator_cotangent = jax.tree.map(lambda _: None, operator_perturbed)
-        return operator_cotangent, values_cotangent
-
-    def apply(op: IntegralOperator) -> Float[Array, "*batch target"]:
-        return _dense_apply(op, values, remat=True)
-
-    _, pullback = eqx.filter_vjp(apply, operator)
-    (full_cotangent,) = pullback(cotangent)
-    operator_cotangent = jax.tree.map(
-        lambda is_perturbed, grad: grad if is_perturbed else None,
-        operator_perturbed,
-        full_cotangent,
-    )
-    return operator_cotangent, values_cotangent
 
 
 def _grid_spacing(
@@ -609,9 +565,12 @@ def convolution(
     taps_spectrum = jnp.fft.rfftn(taps, s=fft_shape, axes=axes)
 
     def apply(values: Float[Array, "*grid"]) -> Float[Array, "*grid"]:
-        # gⱼ = wⱼ fⱼ
-        weighted = values * weights
-        spectrum = jnp.fft.rfftn(weighted, s=fft_shape, axes=axes) * taps_spectrum
+        dtype = working_dtype(values.dtype, as_inexact(weights).dtype)
+        # gⱼ = wⱼ fⱼ, in the values' dtype
+        weighted = values.astype(dtype) * weights.astype(dtype)
+        weighted_spectrum = jnp.fft.rfftn(weighted, s=fft_shape, axes=axes)
+        kernel_spectrum = taps_spectrum.astype(weighted_spectrum.dtype)
+        spectrum = weighted_spectrum * kernel_spectrum
         full = jnp.fft.irfftn(spectrum, s=fft_shape, axes=axes)
         if boundary == "wrap":
             return full
