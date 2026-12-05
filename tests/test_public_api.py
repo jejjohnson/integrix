@@ -23,6 +23,7 @@ SUBMODULES = [
     "exceptions",
     "expect",
     "march",
+    "operator",
     "rule",
     "scan",
 ]
