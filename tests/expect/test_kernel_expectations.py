@@ -1,20 +1,18 @@
 """Kernel expectations Ψ₀, Ψ₁ and Ψ₂, moved from gaussx with their tests (#121).
 
-The first three classes are gaussx's tests unchanged except for the imports;
-`test_equal_to_gaussx` checks the move bit for bit while gaussx still has its
-copy (gaussx#910 removes it).
+The first three classes are gaussx's tests unchanged except for the imports.
+gaussx removed its copy in 0.10.0 (gaussx#910).
 """
 
 import math
 
 import einx
-import gaussx
 import jax
 import jax.numpy as jnp
 import jax.random as jr
 import lineax as lx
 import pytest
-from gaussx import (
+from gaussx_infer import (
     CubatureIntegrator,
     GaussHermiteIntegrator,
     GaussianState,
@@ -230,25 +228,3 @@ def test_no_n4_intermediate(fn):
     else:
         f = lambda X: compute_psi_statistics(_rbf, state, X, integrator=integ)
     assert _largest_intermediate(f, X) < 10**4
-
-
-@pytest.mark.skipif(
-    not hasattr(gaussx, "kernel_expectations"),
-    reason="gaussx no longer carries its copy (gaussx#910)",
-)
-@pytest.mark.parametrize(
-    "integrator",
-    [
-        pytest.param(GaussHermiteIntegrator(order=6), id="gh"),
-        pytest.param(UnscentedIntegrator(alpha=1.0), id="unscented"),
-        pytest.param(CubatureIntegrator(), id="cubature"),
-        pytest.param(TaylorIntegrator(), id="taylor"),
-    ],
-)
-def test_equal_to_gaussx(integrator):
-    """The moved Ψ statistics equal gaussx's to the bit on the same inputs."""
-    X = jr.normal(jr.key(1), (5, 2))
-    ours = kernel_expectations(_rbf, _STATE_2D, X, integrator)
-    theirs = gaussx.kernel_expectations(_rbf, _STATE_2D, X, integrator)
-    for got, ref in zip(ours, theirs, strict=True):
-        assert jnp.array_equal(got, ref)

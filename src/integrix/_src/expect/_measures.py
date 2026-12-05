@@ -1,7 +1,7 @@
 """Probability measures Π to integrate a kernel against: boxes, a sphere, samples.
 
 Each is a probability measure, so a kernel mean ∫ k(x, xₙ) dΠ(x) is an
-average, not a volume. A Gaussian measure is a `gaussx.GaussianState`;
+average, not a volume. A Gaussian measure is a `gaussx_infer.GaussianState`;
 integrix adds no Gaussian class.
 """
 

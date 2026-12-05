@@ -7,7 +7,7 @@ Open this when a kernel must be integrated against a measure: the kernel means z
 
 ## Names
 
-All of them live in `integrix.expect`. A Gaussian measure is a `gaussx.GaussianState`, and its rules are gaussx integrators (`GaussHermiteIntegrator`, `UnscentedIntegrator`, `CubatureIntegrator`, `TaylorIntegrator`, `MonteCarloIntegrator`).
+All of them live in `integrix.expect`. A Gaussian measure is a `gaussx_infer.GaussianState`, and its rules are gaussx integrators (`GaussHermiteIntegrator`, `UnscentedIntegrator`, `CubatureIntegrator`, `TaylorIntegrator`, `MonteCarloIntegrator`).
 
 | Name | What it is |
 |---|---|
@@ -26,7 +26,7 @@ All of them live in `integrix.expect`. A Gaussian measure is a `gaussx.GaussianS
 
 ```python
 import einx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -50,11 +50,11 @@ def rbf(x, x_prime):
 
 
 covariance = lx.MatrixLinearOperator(0.1 * jnp.eye(2), lx.positive_semidefinite_tag)
-state = gaussx.GaussianState(jnp.zeros(2), covariance)
+state = gaussx_infer.GaussianState(jnp.zeros(2), covariance)
 inducing = jnp.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
 
 # Ψ₀ = 𝔼[k(x, x)] = 1 for an RBF; Ψ₁ and Ψ₂ by Gauss–Hermite
-rule = gaussx.GaussHermiteIntegrator(order=10)
+rule = gaussx_infer.GaussHermiteIntegrator(order=10)
 psi_0, psi_1, psi_2 = kernel_expectations(rbf, state, inducing, rule)
 assert jnp.allclose(psi_0, 1.0) and psi_1.shape == (3,) and psi_2.shape == (3, 3)
 
@@ -99,6 +99,6 @@ assert kernel_mean(kernel, globe, jnp.array([[0.0, 0.0, 1.0]])).shape == (1,)
 - A kernel's closed form wins over any `rule`; a method that raises `NotImplementedError` falls back to numerical integration.
 - Without a closed form, a Gaussian or a box is integrated with an m-point rule on [l_d, xₙ_d] and [xₙ_d, u_d] in each dimension (a Gaussian in whitened coordinates cut at ±9), so a Matérn kernel's kink at xₙ costs no accuracy; that is (2m)ᴰ evaluations per node, for a few dimensions. `rule=` takes another rule on [−1, 1], a gaussx integrator for a Gaussian, or a functax sphere rule for a sphere.
 - The Gaussian and its sigma-point rules are gaussx's: integrix adds no Gaussian class and builds no sigma points.
-- A point-based rule evaluates the kernel once per point, so no N² × N² array is built; a rule without points (Taylor) goes through `gaussx.mean_expectation`.
+- A point-based rule evaluates the kernel once per point, so no N² × N² array is built; a rule without points (Taylor) goes through `gaussx_infer.mean_expectation`.
 - `compute_psi_statistics` raises `ValueError` when the kernel has no closed form and no `integrator` is given.
 - These moved from gaussx (integrix#121). The uncertain-input GP predictions built on them live in pyrox-gp.

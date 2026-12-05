@@ -38,7 +38,7 @@ dependencies = [
     "functax[jax] @ git+https://github.com/jejjohnson/functax@v0.0.15",
     # gaussx 0.9.0 carries the square-root predict, update and backward steps
     # that ODEFilter is built on (gaussx#919, #921).
-    "gaussx @ git+https://github.com/jejjohnson/gaussx@v0.9.0",
+    "gaussx-infer @ git+https://github.com/jejjohnson/gaussx@gaussx-v0.10.0#subdirectory=packages/gaussx-infer",
 ]
 
 [project.urls]

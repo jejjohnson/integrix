@@ -75,7 +75,7 @@ UPSTREAM: dict[str, list[str]] = {
     "optimistix": ["optimistix"],
     "einx": ["einx"],
     "functax": ["functax", "functax.quad"],
-    "gaussx": ["gaussx"],
+    "gaussx-infer": ["gaussx_infer"],
 }
 UPSTREAM_BLURB: dict[str, str] = {
     "jax": "transformations (jit, vmap, grad, associative_scan) and the array type",
@@ -88,7 +88,10 @@ UPSTREAM_BLURB: dict[str, str] = {
     "optimistix": "root finds and fixed points for nonlinear implicit steps",
     "einx": "named-axis rearrangements, reductions and contractions",
     "functax": "quadrature rules (nodes and weights) that integrix sums with",
-    "gaussx": "structured solves and Gaussian expectations (Gauss-Hermite, unscented)",
+    "gaussx-infer": (
+        "Gaussian states, expectations (Gauss-Hermite, unscented) and the "
+        "square-root Kalman steps"
+    ),
 }
 
 # Names two homes may bind to different objects, and why, e.g.
