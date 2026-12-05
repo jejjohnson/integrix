@@ -14,6 +14,7 @@ import einx
 import equinox as eqx
 import jax
 import jax.numpy as jnp
+import numpy as np
 from functax.quad import trapezoid
 from jax.core import Tracer
 from jaxtyping import Array, Float, Shaped
@@ -151,7 +152,9 @@ class VolterraOperator(eqx.Module):
                 "'scale' and 'decay' must be scalars, got shapes "
                 f"{self.scale.shape} and {self.decay.shape}"
             )
-        if not isinstance(self.decay, Tracer) and bool(self.decay < 0):
+        # Compare a concrete β in NumPy: under `jax.jit` a comparison on a concrete
+        # JAX array is staged, and `bool` of it raises.
+        if not isinstance(self.decay, Tracer) and bool(np.asarray(self.decay) < 0):
             raise ValidationError(
                 f"'decay' must be non-negative, got {float(self.decay)}"
             )

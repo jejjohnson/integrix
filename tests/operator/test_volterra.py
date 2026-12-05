@@ -169,6 +169,18 @@ def test_negative_decay_is_rejected() -> None:
         apply(-0.5)
 
 
+def test_a_closed_over_concrete_decay_builds_under_jit() -> None:
+    times, masses = jnp.arange(3.0), jnp.ones(3)
+    decay = jnp.asarray(0.7)
+    built = jax.jit(lambda t: VolterraOperator(1.0, decay).atoms(t, masses))(times)
+    expected = VolterraOperator(1.0, decay).atoms(times, masses)
+    np.testing.assert_allclose(built, expected, rtol=1e-12)
+
+    negative = jnp.asarray(-0.5)
+    with pytest.raises(ValidationError, match="'decay' must be non-negative"):
+        jax.jit(lambda t: VolterraOperator(1.0, negative)(t, jnp.ones(3)))(times)
+
+
 def test_validation() -> None:
     operator = VolterraOperator(1.0, 1.0)
     # jaxtyping's hook sees shape mismatches first here; the checks are for users
