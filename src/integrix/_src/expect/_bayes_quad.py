@@ -13,7 +13,7 @@ from collections.abc import Callable
 from typing import NamedTuple, Protocol, runtime_checkable
 
 import einx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -44,7 +44,7 @@ _TRUNCATION = 9.0
 # (2m)ᴰ-point tensor rule each node needs.
 _BATCH_SIZE = 16
 
-type Measure = gaussx.GaussianState | Box | WeightedBox | Sphere | Empirical
+type Measure = gaussx_infer.GaussianState | Box | WeightedBox | Sphere | Empirical
 
 
 @runtime_checkable
@@ -266,7 +266,7 @@ def _chart(measure: Measure, base: tuple[Array, Array]) -> _Chart:
         ValidationError: If the measure is a sphere or an empirical measure,
             which are integrated by their points.
     """
-    if isinstance(measure, gaussx.GaussianState):
+    if isinstance(measure, gaussx_infer.GaussianState):
         mean = measure.mean
         # Σ = L Lᵀ
         factor = jnp.linalg.cholesky(measure.cov.as_matrix())
@@ -382,8 +382,8 @@ def _atoms(
             )
         weights = jnp.asarray(getattr(rule, "weights", None), unit_nodes.dtype)
         return measure.radius * unit_nodes, weights / jnp.sum(weights)
-    if isinstance(rule, gaussx.AbstractIntegrator):
-        if not isinstance(measure, gaussx.GaussianState):
+    if isinstance(rule, gaussx_infer.AbstractIntegrator):
+        if not isinstance(measure, gaussx_infer.GaussianState):
             raise ValidationError(
                 "a gaussx integrator integrates only against a GaussianState"
             )
@@ -407,7 +407,7 @@ def _check_nodes(measure: Measure, nodes: Array) -> None:
     Raises:
         ValidationError: If they are not.
     """
-    if isinstance(measure, gaussx.GaussianState):
+    if isinstance(measure, gaussx_infer.GaussianState):
         dim = measure.mean.shape[0]
     elif isinstance(measure, Sphere):
         dim = 3
@@ -466,7 +466,7 @@ def kernel_mean(
 
     Args:
         kernel: The kernel k.
-        measure: The probability measure Π: a `gaussx.GaussianState`, `Box`,
+        measure: The probability measure Π: a `gaussx_infer.GaussianState`, `Box`,
             `WeightedBox`, `Sphere` or `Empirical`.
         nodes: The nodes xₙ.
         rule: For step 3, a one-dimensional rule on [−1, 1] (32-point
@@ -503,7 +503,7 @@ def kernel_mean(
     """
     nodes = jnp.asarray(nodes)
     _check_nodes(measure, nodes)
-    if isinstance(measure, gaussx.GaussianState):
+    if isinstance(measure, gaussx_infer.GaussianState):
         cov = measure.cov.as_matrix()
         closed = _closed_form(kernel, "gaussian_kernel_mean", measure.mean, cov, nodes)
         if closed is not None:
@@ -567,7 +567,7 @@ def initial_error(
         >>> bool(jnp.allclose(initial_error(Constant(), box), 2.0))
         True
     """
-    if isinstance(measure, gaussx.GaussianState):
+    if isinstance(measure, gaussx_infer.GaussianState):
         cov = measure.cov.as_matrix()
         closed = _closed_form(kernel, "gaussian_initial_error", measure.mean, cov)
         if closed is not None:
@@ -641,7 +641,7 @@ def bayes_quad(
         2. The joint covariance of (g, I): [[K + ε k̄ I, z], [zᵀ, ∬ k dΠ dΠ]],
            with the jitter ε scaled by the mean prior variance k̄ of K's
            diagonal.
-        3. Condition on the first N entries with `gaussx.conditional`.
+        3. Condition on the first N entries with `gaussx_infer.conditional`.
 
     Args:
         kernel: The kernel k of the prior on g.
@@ -705,7 +705,7 @@ def bayes_quad(
         ]
     )
     covariance = lx.MatrixLinearOperator(joint, lx.positive_semidefinite_tag)
-    posterior_mean, posterior_cov = gaussx.conditional(
+    posterior_mean, posterior_cov = gaussx_infer.conditional(
         jnp.zeros(count + 1, joint.dtype),
         covariance,
         jnp.arange(count),

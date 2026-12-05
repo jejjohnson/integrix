@@ -2,8 +2,8 @@
 
 These are integrals of a kernel against an uncertain input x ~ 𝒩(μ_x, Σ_x),
 the Gaussian-measure case of integrix's kernel means. They moved here from
-gaussx (integrix#121); gaussx keeps the Gaussian (`gaussx.GaussianState`) and
-the sigma-point rules (`gaussx.AbstractIntegrator`) that integrate them, and
+gaussx (integrix#121); gaussx keeps the Gaussian (`gaussx_infer.GaussianState`) and
+the sigma-point rules (`gaussx_infer.AbstractIntegrator`) that integrate them, and
 integrix imports both.
 """
 
@@ -15,7 +15,7 @@ from typing import Protocol, cast, runtime_checkable
 import einx
 import jax
 import jax.numpy as jnp
-from gaussx import AbstractIntegrator, GaussianState, mean_expectation
+from gaussx_infer import AbstractIntegrator, GaussianState, mean_expectation
 from jaxtyping import Array, Float
 
 from integrix.exceptions import ValidationError
@@ -69,13 +69,13 @@ def kernel_expectations(
         Ψ₂ᵢⱼ = ∑ₚ wₚ K_pi K_pj
 
     so no N² × N² output covariance or per-point outer product is ever built.
-    Integrators without points (e.g. Taylor) go through `gaussx.mean_expectation`
+    Integrators without points (e.g. Taylor) go through `gaussx_infer.mean_expectation`
     on the flattened outer product.
 
     Algorithm:
         1. Ask the rule for its points χₚ and mean weights wₚ.
         2. With points, evaluate k on them once and take the weighted sums.
-        3. Without points, take `gaussx.mean_expectation` of k(x, x), of the
+        3. Without points, take `gaussx_infer.mean_expectation` of k(x, x), of the
            kernel row and of its flattened outer product.
 
     Args:
@@ -92,12 +92,12 @@ def kernel_expectations(
 
         >>> import jax.numpy as jnp
         >>> import lineax as lx
-        >>> import gaussx
+        >>> import gaussx_infer
         >>> covariance = lx.DiagonalLinearOperator(jnp.ones(2))
-        >>> state = gaussx.GaussianState(jnp.zeros(2), covariance)
+        >>> state = gaussx_infer.GaussianState(jnp.zeros(2), covariance)
         >>> X_train = jnp.zeros((3, 2))
         >>> kernel_fn = lambda x, x_prime: jnp.ones(())
-        >>> rule = gaussx.CubatureIntegrator()
+        >>> rule = gaussx_infer.CubatureIntegrator()
         >>> psi_0, psi_1, psi_2 = kernel_expectations(
         ...     kernel_fn, state, X_train, rule
         ... )
@@ -106,7 +106,7 @@ def kernel_expectations(
 
         A rule without points returns the same shapes:
 
-        >>> taylor = gaussx.TaylorIntegrator()
+        >>> taylor = gaussx_infer.TaylorIntegrator()
         >>> _, psi_1, psi_2 = kernel_expectations(kernel_fn, state, X_train, taylor)
         >>> psi_1.shape, psi_2.shape
         ((3,), (3, 3))
@@ -283,12 +283,12 @@ def compute_psi_statistics(
 
         >>> import jax.numpy as jnp
         >>> import lineax as lx
-        >>> import gaussx
+        >>> import gaussx_infer
         >>> covariance = lx.DiagonalLinearOperator(jnp.ones(2))
-        >>> state = gaussx.GaussianState(jnp.zeros(2), covariance)
+        >>> state = gaussx_infer.GaussianState(jnp.zeros(2), covariance)
         >>> X_train = jnp.zeros((3, 2))
         >>> kernel = lambda x, x_prime: jnp.ones(())
-        >>> rule = gaussx.CubatureIntegrator()
+        >>> rule = gaussx_infer.CubatureIntegrator()
         >>> _, psi_1, psi_2 = compute_psi_statistics(
         ...     kernel, state, X_train, integrator=rule
         ... )

@@ -560,9 +560,43 @@ jax = [
 ]
 
 [[package]]
-name = "gaussx"
-version = "0.9.0"
-source = { git = "https://github.com/jejjohnson/gaussx?rev=v0.9.0#0555ffe281c3d1d13695a040703402df3471d2c7" }
+name = "gaussx-infer"
+version = "0.10.0"
+source = { git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-infer&rev=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
+dependencies = [
+    { name = "einx" },
+    { name = "equinox" },
+    { name = "gaussx-linalg" },
+    { name = "jax" },
+    { name = "jaxlib" },
+    { name = "jaxtyping" },
+    { name = "lineax" },
+    { name = "matfree" },
+    { name = "numpy" },
+    { name = "optimistix" },
+]
+
+[[package]]
+name = "gaussx-linalg"
+version = "0.10.0"
+source = { git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-linalg&rev=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
+dependencies = [
+    { name = "einx" },
+    { name = "equinox" },
+    { name = "gaussx-sketch" },
+    { name = "jax" },
+    { name = "jaxlib" },
+    { name = "jaxtyping" },
+    { name = "lineax" },
+    { name = "matfree" },
+    { name = "numpy" },
+    { name = "scipy" },
+]
+
+[[package]]
+name = "gaussx-sketch"
+version = "0.10.0"
+source = { git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-sketch&rev=gaussx-v0.10.0#fc1a57e4e11bf6a52cbf7f9ed86b2b6b12ac1b33" }
 dependencies = [
     { name = "einx" },
     { name = "equinox" },
@@ -570,8 +604,6 @@ dependencies = [
     { name = "jaxlib" },
     { name = "jaxtyping" },
     { name = "lineax" },
-    { name = "matfree" },
-    { name = "optimistix" },
 ]
 
 [[package]]
@@ -708,14 +740,14 @@ wheels = [
 
 [[package]]
 name = "integrix"
-version = "0.0.14"
+version = "0.0.17"
 source = { editable = "." }
 dependencies = [
     { name = "diffrax" },
     { name = "einx" },
     { name = "equinox" },
     { name = "functax", extra = ["jax"] },
-    { name = "gaussx" },
+    { name = "gaussx-infer" },
     { name = "jax" },
     { name = "jaxlib" },
     { name = "jaxtyping" },
@@ -763,7 +795,7 @@ requires-dist = [
     { name = "einx", specifier = ">=0.4.3" },
     { name = "equinox", specifier = ">=0.13.8" },
     { name = "functax", extras = ["jax"], git = "https://github.com/jejjohnson/functax?rev=v0.0.15" },
-    { name = "gaussx", git = "https://github.com/jejjohnson/gaussx?rev=v0.9.0" },
+    { name = "gaussx-infer", git = "https://github.com/jejjohnson/gaussx?subdirectory=packages%2Fgaussx-infer&rev=gaussx-v0.10.0" },
     { name = "jax", specifier = ">=0.10" },
     { name = "jaxlib", specifier = ">=0.10" },
     { name = "jaxtyping", specifier = ">=0.3" },

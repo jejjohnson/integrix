@@ -57,6 +57,6 @@ assert rule_error(Matern52(), band, nodes, trapezoid) > result.standard_error
 - The prior is a zero-mean GP with kernel k: choose the kernel's lengthscale and variance for the integrand (by marginal likelihood, say), since the standard deviation is only as honest as they are.
 - The measure is a probability measure, so the integral is an average; multiply by the volume for ∫ g dx over a box.
 - K is ill-conditioned for smooth kernels, so `jitter` adds 10⁻¹⁰ of K's mean diagonal by default; pass `jitter=0.0` to add none.
-- `bayes_quad` conditions the joint Gaussian of (g, I) once with `gaussx.conditional`; it never forms K⁻¹.
+- `bayes_quad` conditions the joint Gaussian of (g, I) once with `gaussx_infer.conditional`; it never forms K⁻¹.
 - With the weights w = K⁻¹ z, `rule_error` equals `bayes_quad`'s standard deviation, so it puts any other rule (trapezoid, Gauss–Legendre, a functax rule) on the same scale.
 - Under the Brownian-motion kernel min(x, x′) on [0, 1] the posterior mean is the trapezoid rule through g(0) = 0 (Briol et al. 2019).

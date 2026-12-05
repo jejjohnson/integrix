@@ -10,7 +10,7 @@ weights. `kernel_expectations` and `compute_psi_statistics` integrate a
 kernel against a Gaussian input, the Ψ statistics of uncertain-input GPs.
 `bayes_quad` returns an integral with a posterior standard deviation from a
 few evaluations, against a measure (`Box`, `WeightedBox`, `Sphere`,
-`Empirical` or a `gaussx.GaussianState`), through `kernel_mean` and
+`Empirical` or a `gaussx_infer.GaussianState`), through `kernel_mean` and
 `initial_error`; `rule_error` scores any rule against the same measure.
 `resample_systematic`, `resample_stratified`, `resample_multinomial`,
 `resample_residual` and `resample_conditional` turn a weighted cloud into an

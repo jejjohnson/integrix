@@ -15,7 +15,7 @@ from typing import Any, Literal
 
 import einx
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import lineax as lx
@@ -145,12 +145,12 @@ class ODEFilter(AbstractStepper):
         1. ``init`` builds ξ₀ from x₀ and its first q derivatives by Taylor
            mode (`taylor_coefficients`), with zero covariance.
         2. Each step works in the preconditioned coordinates ξ̄ = T⁻¹ ξ of
-           `gaussx.preconditioned_transition`, where the transition F̄ and
+           `gaussx_infer.preconditioned_transition`, where the transition F̄ and
            the noise Σ̄ do not depend on h.
         3. Linearise f at the predicted mean: J_f for ``"ek1"``, its
            diagonal for ``"diagonal_ek1"``, zero for ``"ek0"``.
-        4. Predict with `gaussx.sqrt_kalman_predict` and condition on r = 0
-           with `gaussx.sqrt_kalman_update` (no observation noise), so no
+        4. Predict with `gaussx_infer.sqrt_kalman_predict` and condition on r = 0
+           with `gaussx_infer.sqrt_kalman_update` (no observation noise), so no
            covariance is formed. Without a full Jacobian the dimensions
            decouple: ``"blockdiag"`` runs both steps per dimension, and
            ``"isotropic"`` (EK0) shares one factor across them.
@@ -160,8 +160,8 @@ class ODEFilter(AbstractStepper):
            each predict, and scales the process noise by it; ``"none"``
            keeps ``output_scale``.
         6. ``"smoother"`` also stores each step's backward conditional
-           (`gaussx.sqrt_backward_conditional`), and `ODEFilter.solution`
-           runs `gaussx.sqrt_rts_step` back through them.
+           (`gaussx_infer.sqrt_backward_conditional`), and `ODEFilter.solution`
+           runs `gaussx_infer.sqrt_rts_step` back through them.
 
     Note:
         `run` returns the forward march: filtered states whose ``"mle"``
@@ -373,13 +373,13 @@ class ODEFilter(AbstractStepper):
             raise ValidationError(
                 "'states' carry no backward chain: march them with this smoother"
             )
-        rts_step = gaussx.sqrt_rts_step
+        rts_step = gaussx_infer.sqrt_rts_step
         size = self.num_derivatives + 1
         if self.covariance != "dense":
             # per dimension: means and offsets as (q + 1) × D_x columns
             factor_axis = None if self.covariance == "isotropic" else 0
             rts_step = jax.vmap(
-                gaussx.sqrt_rts_step,
+                gaussx_infer.sqrt_rts_step,
                 in_axes=(1, factor_axis, factor_axis, 1, factor_axis),
                 out_axes=(1, factor_axis),
             )
@@ -423,10 +423,10 @@ class ODEFilter(AbstractStepper):
         t_next = t + dt
 
         # --- the prior in preconditioned coordinates ξ̄ = T⁻¹ ξ ---
-        kernel = gaussx.IntegratedWienerSDE(
+        kernel = gaussx_infer.IntegratedWienerSDE(
             diffusion=jnp.ones((), dtype=dtype), order=order
         )
-        scale, transition, noise = gaussx.preconditioned_transition(
+        scale, transition, noise = gaussx_infer.preconditioned_transition(
             kernel, jnp.asarray(dt, dtype=dtype)
         )
         # T, F̄ and L̄_η, each one block per derivative, Kronecker with I_D
@@ -470,7 +470,7 @@ class ODEFilter(AbstractStepper):
 
         # --- predict and condition, in the factor form ---
         if self.strategy == "smoother":
-            gain, offset, chol_backward = gaussx.sqrt_backward_conditional(
+            gain, offset, chol_backward = gaussx_infer.sqrt_backward_conditional(
                 mean, chol, transition, chol_process
             )
             # back to ξ: G = T Ḡ T⁻¹, b = T b̄, L_b = T L̄_b
@@ -482,10 +482,10 @@ class ODEFilter(AbstractStepper):
             )
         else:
             gain = offset = chol_backward = None
-        predicted_mean, predicted_chol = gaussx.sqrt_kalman_predict(
+        predicted_mean, predicted_chol = gaussx_infer.sqrt_kalman_predict(
             mean, chol, transition, chol_process
         )
-        mean, chol, innovation, chol_innovation = gaussx.sqrt_kalman_update(
+        mean, chol, innovation, chol_innovation = gaussx_infer.sqrt_kalman_update(
             predicted_mean, predicted_chol, obs_model, None, target
         )
 
@@ -539,10 +539,10 @@ class ODEFilter(AbstractStepper):
         factor_axis = None if shared else 0
 
         # --- the prior in preconditioned coordinates, one (q + 1) block ---
-        kernel = gaussx.IntegratedWienerSDE(
+        kernel = gaussx_infer.IntegratedWienerSDE(
             diffusion=jnp.ones((), dtype=dtype), order=order
         )
-        scale, transition, noise = gaussx.preconditioned_transition(
+        scale, transition, noise = gaussx_infer.preconditioned_transition(
             kernel, jnp.asarray(dt, dtype=dtype)
         )
         chol_noise = jnp.linalg.cholesky(noise)
@@ -593,7 +593,7 @@ class ODEFilter(AbstractStepper):
         # --- predict and condition each column, in the factor form ---
         if self.strategy == "smoother":
             gain, offset, chol_backward = jax.vmap(
-                gaussx.sqrt_backward_conditional,
+                gaussx_infer.sqrt_backward_conditional,
                 in_axes=(1, factor_axis, None, process_axis),
                 out_axes=(factor_axis, 1, factor_axis),
             )(mean, chol, transition, chol_process)
@@ -604,12 +604,12 @@ class ODEFilter(AbstractStepper):
         else:
             gain = offset = chol_backward = None
         predicted_mean, predicted_chol = jax.vmap(
-            gaussx.sqrt_kalman_predict,
+            gaussx_infer.sqrt_kalman_predict,
             in_axes=(1, factor_axis, None, process_axis),
             out_axes=(1, factor_axis),
         )(mean, chol, transition, chol_process)
         mean, chol, innovation, chol_innovation = jax.vmap(
-            gaussx.sqrt_kalman_update,
+            gaussx_infer.sqrt_kalman_update,
             in_axes=(1, factor_axis, obs_axis, None, 0),
             out_axes=(1, factor_axis, 0, factor_axis),
         )(predicted_mean, predicted_chol, obs_model, None, target)

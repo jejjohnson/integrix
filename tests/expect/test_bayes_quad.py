@@ -8,7 +8,7 @@ sampling distributions.
 import math
 
 import equinox as eqx
-import gaussx
+import gaussx_infer
 import jax
 import jax.numpy as jnp
 import jax.random as jr
@@ -90,7 +90,7 @@ _LOWER, _UPPER = -0.4, 1.3
 _MEAN, _STD = 0.2, 0.6
 _NODES_1D = jnp.array([[-0.3], [0.1], [0.55], [1.2]])
 _BOX_1D = Box(jnp.array([_LOWER]), jnp.array([_UPPER]))
-_GAUSSIAN_1D = gaussx.GaussianState(
+_GAUSSIAN_1D = gaussx_infer.GaussianState(
     jnp.array([_MEAN]),
     lx.MatrixLinearOperator(jnp.array([[_STD**2]]), lx.positive_semidefinite_tag),
 )
@@ -159,7 +159,7 @@ def test_rbf_two_dimensional_closed_forms():
     # Gaussian: z = σ² det(I + Σ/ℓ²)^{−1/2} exp(−½ dᵀ (ℓ² I + Σ)⁻¹ d)
     mean = jnp.array([0.2, -0.1])
     cov = jnp.array([[0.3, 0.1], [0.1, 0.2]])
-    state = gaussx.GaussianState(
+    state = gaussx_infer.GaussianState(
         mean, lx.MatrixLinearOperator(cov, lx.positive_semidefinite_tag)
     )
     shifted = ell2 * jnp.eye(2) + cov
@@ -310,7 +310,7 @@ def test_not_implemented_falls_back():
 
 @pytest.mark.slow
 def test_gaussx_integrator_rule():
-    rule = gaussx.GaussHermiteIntegrator(order=40)
+    rule = gaussx_infer.GaussHermiteIntegrator(order=40)
     numeric = kernel_mean(RBF(), _GAUSSIAN_1D, _NODES_1D)
     assert jnp.allclose(
         kernel_mean(RBF(), _GAUSSIAN_1D, _NODES_1D, rule=rule), numeric, atol=1e-10
@@ -433,7 +433,9 @@ def test_validation():
     with pytest.raises(ValidationError, match="sphere rule"):
         kernel_mean(RBF(), Sphere(1.0), jnp.zeros((1, 3)), rule=gauss_legendre(8))
     with pytest.raises(ValidationError, match="GaussianState"):
-        kernel_mean(RBF(), _BOX_1D, _NODES_1D, rule=gaussx.GaussHermiteIntegrator())
+        kernel_mean(
+            RBF(), _BOX_1D, _NODES_1D, rule=gaussx_infer.GaussHermiteIntegrator()
+        )
     with pytest.raises((ValidationError, TypeCheckError), match="lower"):
         Box(jnp.zeros(2), jnp.ones(3))
     with pytest.raises((ValidationError, TypeCheckError), match="'weights'"):
