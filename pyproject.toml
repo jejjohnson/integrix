@@ -148,6 +148,7 @@ exclude = ["docs/**/*.md"]
 python-version = "3.12"
 
 [tool.pytest.ini_options]
+xfail_strict = true
 # `src/integrix` is a testpath so that --doctest-modules collects the
 # ``Examples:`` blocks in every Google-style docstring. They are executable
 # documentation: if an example in the docs goes stale, CI fails.
@@ -155,20 +156,21 @@ testpaths = ["tests", "src/integrix"]
 # tests/ is importable from every test file, for the shared helpers in
 # tests/_harness.py ("Testing a procedure" in docs/contributing.md).
 pythonpath = ["tests"]
-# Test tiers (see "Test tiers" in AGENTS.md). Every PR runs the fast tier
-# (unmarked); the slow and integration tiers run on main, nightly, and on a PR
-# labelled `ci:full`.
+# Test tiers (see "Test tiers" in AGENTS.md); ci.py selects one with -m.
 strict_markers = true
 markers = [
-    "slow: over ~1 s of its own: order sweeps, long rollouts, property sweeps",
-    "integration: parity with another library's suite (the ported tests), end-to-end workflows, external tools",
+    "docs: reads a README, a docs page, a notebook or a skill card",
+    "slow: correct but over the 5 s unit budget; runs after the merge",
+    "integration: an end-to-end workflow, or several stack libraries together; runs after the merge",
+    "validation: compares with a reference outside the repository; runs weekly",
 ]
-addopts = """\
-    --doctest-modules \
-    --cov=src/integrix \
-    --cov-report=term-missing \
-    --cov-report=xml:coverage.xml\
-"""
+addopts = "--doctest-modules"
+
+# What this repository's CI does differently from the rest of the stack; the
+# options are listed in .github/scripts/ci.py.
+[tool.geostack.ci]
+pytest = ["-n", "auto"]
+jax-cache = true
 
 [tool.coverage.run]
 source = ["src/integrix"]
@@ -263,24 +265,24 @@ cmd = "uv run --group typecheck ty check ${PKGROOT} ${TYPECHECK_EXTRA}"
 # --- Testing ----------------------------------------------------------------
 
 [tool.poe.tasks.test]
-help = "Fast tier + doctests on every core, no coverage (the inner loop)"
-cmd = "uv run pytest -n auto -o addopts=--doctest-modules -m 'not slow and not integration'"
+help = "Run the unit tier: unmarked tests and doctests (no coverage)"
+cmd = "uv run --script .github/scripts/ci.py run unit"
 
-[tool.poe.tasks.test-cov]
-help = "Fast tier with coverage and the 90 % gate (what every PR runs)"
-cmd = "uv run pytest -n auto -m 'not slow and not integration'"
+[tool.poe.tasks.test-docs]
+help = "Run the docs tier: tests that read a README, a page or a notebook"
+cmd = "uv run --script .github/scripts/ci.py run docs"
 
-[tool.poe.tasks.test-slow]
-help = "Slow and integration tiers: the gates (what main and nightly run)"
-cmd = "uv run pytest -n auto --no-cov -m 'slow or integration'"
+[tool.poe.tasks.test-extended]
+help = "Run the slow and integration tests (CI runs them after the merge)"
+cmd = "uv run --script .github/scripts/ci.py run extended"
 
 [tool.poe.tasks.test-all]
-help = "Every tier with coverage, on every core"
-cmd = "uv run pytest -n auto"
+help = "Run every tier, validation included"
+cmd = "uv run --script .github/scripts/ci.py run all"
 
 [tool.poe.tasks.check]
-help = "What every PR checks: lint, format-check, typecheck, test-cov"
-sequence = ["lint", "format-check", "typecheck", "test-cov"]
+help = "What every PR checks: lint, format-check, typecheck, the unit tier"
+sequence = ["lint", "format-check", "typecheck", "test"]
 
 # --- Pre-commit -------------------------------------------------------------
 
