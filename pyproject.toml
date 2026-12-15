@@ -280,6 +280,10 @@ cmd = "uv run --script .github/scripts/ci.py run extended"
 help = "Run every tier, validation included"
 cmd = "uv run --script .github/scripts/ci.py run all"
 
+[tool.poe.tasks.test-cov]
+help = "Run every test with a coverage report"
+cmd = "uv run pytest --cov --cov-report=term-missing"
+
 [tool.poe.tasks.check]
 help = "What every PR checks: lint, format-check, typecheck, the unit tier"
 sequence = ["lint", "format-check", "typecheck", "test"]
