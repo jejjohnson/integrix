@@ -158,6 +158,7 @@ def _assert_matches_oracle(
     assert jnp.max(jnp.abs(std - ref_std) / ref_std) < 1e-8
 
 
+@pytest.mark.slow
 def test_matches_probdiffeq_on_lorenz63():
     # the fast smoke case of the oracle grid below
     _assert_matches_oracle("ek1", "mle", "filter", 0.025, 40)
@@ -209,6 +210,7 @@ def test_isotropic_is_dense_ek0(calibration):
     assert jnp.allclose(isotropic.std, dense.std, rtol=1e-8)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("linearisation", ["ek0", "diagonal_ek1"])
 def test_blockdiag_is_dense_with_a_fixed_scale(linearisation):
     # without the off-diagonal Jacobian the dimensions decouple; only the
@@ -286,6 +288,7 @@ def _assert_unbiased_and_conservative(z):
     assert 0.0 < float(jnp.var(z)) < 1.0
 
 
+@pytest.mark.slow
 def test_mle_calibration_on_the_linear_ode():
     x0s = jr.normal(jr.key(0), (20, 2))
     dt, n_steps = 0.1, 50
@@ -415,6 +418,7 @@ def test_diagonal_ek1_is_ek1_on_a_decoupled_system():
 # --- transforms ---
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("strategy", ["filter", "smoother"])
 def test_jit_and_grad_through_args(strategy):
     # ẋ = −a x: the gradient of the final mean in a matches central differences

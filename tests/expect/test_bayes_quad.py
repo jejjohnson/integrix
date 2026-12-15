@@ -372,6 +372,7 @@ def test_jit_matches_eager():
     assert jnp.allclose(eager.standard_error, jitted.standard_error, rtol=1e-10)
 
 
+@pytest.mark.slow
 def test_traced_rule_matches_eager():
     rule = gauss_legendre(16)
     values = jnp.array([0.3, -0.2, 0.5, 1.0])
