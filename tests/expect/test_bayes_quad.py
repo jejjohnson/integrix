@@ -187,6 +187,7 @@ def test_rbf_two_dimensional_closed_forms():
 # --- invariants ---
 
 
+@pytest.mark.slow
 def test_brownian_posterior_mean_is_trapezoid():
     """Under min(x, x′) the posterior mean is the trapezoid rule (Briol et al. 2019)."""
     key_nodes, key_values = jr.split(jr.key(0))

@@ -46,6 +46,7 @@ def _posterior(solver, field, x0, dt, n_steps, args=None):
 # --- order ---
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("linearisation", ["ek0", "ek1"])
 @pytest.mark.parametrize(
     "order",
@@ -397,6 +398,7 @@ def test_none_scales_the_covariance_and_not_the_mean():
     assert jnp.allclose(scaled.std, 3.0 * unit.std, rtol=1e-12)
 
 
+@pytest.mark.slow
 def test_diagonal_ek1_is_ek1_on_a_decoupled_system():
     # a diagonal Jacobian loses nothing
     def decoupled(t, x, args):
@@ -435,6 +437,7 @@ def test_jit_and_grad_through_args(strategy):
     assert_grad_matches_fd(jax.jit(final_mean), rate, rtol=1e-6)
 
 
+@pytest.mark.slow
 def test_float32_stays_float32():
     solver = ODEFilter(num_derivatives=2)
     posterior = _posterior(

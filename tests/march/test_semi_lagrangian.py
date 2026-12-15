@@ -203,6 +203,7 @@ def test_gradients_match_finite_differences():
     assert_grad_matches_fd(of_speed, jnp.asarray(1.0))
 
 
+@pytest.mark.slow
 def test_jit_and_vmap_over_a_batch_match_a_loop():
     field, nodes, readout, velocity_at = _smooth_problem()
     batch = jnp.stack([field, 2.0 * field, jnp.roll(field, 3)])
