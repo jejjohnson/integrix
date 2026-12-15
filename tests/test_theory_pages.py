@@ -8,7 +8,7 @@ any printed number at or below the same bound: its digits depend on the CPU, the
 BLAS and the XLA version, not on the code (integrix#83). Each page runs in its own
 interpreter, top to bottom in one namespace, so a page that turns on 64-bit mode
 does so for itself only.
-It runs in the slow tier, on main, nightly and on PRs labelled ``ci:full``.
+It runs in the slow tier, on main and on PRs labelled ``ci:full``.
 """
 
 from __future__ import annotations

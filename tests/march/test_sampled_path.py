@@ -169,6 +169,7 @@ class TestInASolve:
         expected = control.evaluate(0.0, 2.0)
         assert jnp.allclose(solution.ys[-1], expected, atol=1e-12)
 
+    @pytest.mark.slow
     @pytest.mark.parametrize("scheme", [Linear(), Pchip()], ids=["linear", "pchip"])
     def test_gradient_in_the_samples_through_a_solve(self, scheme):
         def final(us):
@@ -183,6 +184,7 @@ class TestInASolve:
         path = im.SampledPath.fit(CubicSpline(), UNEVEN, _samples(UNEVEN))
         assert_traces(lambda t: path.evaluate(t), jnp.linspace(0.05, 1.9, 5))
 
+    @pytest.mark.slow
     def test_rk4_is_exact_on_the_knots_and_second_order_across_them(self):
         # ẋ = û(t), with û linear between samples of sin t every ½: RK4 integrates
         # each linear piece exactly, and loses that when a step straddles a knot

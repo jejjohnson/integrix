@@ -52,6 +52,7 @@ def test_scan_is_exact_for_a_linear_input_on_irregular_times(decay: float) -> No
     np.testing.assert_allclose(result, reference, rtol=1e-12, atol=1e-13)
 
 
+@pytest.mark.slow
 def test_scan_matches_the_dense_causal_quadrature_on_a_fine_grid() -> None:
     times = jnp.linspace(0.0, 4.0, 801)
     values = jnp.sin(3.0 * times) + times
@@ -83,6 +84,7 @@ def test_atoms_reproduce_the_exponential_hawkes_intensity() -> None:
     np.testing.assert_allclose(intensity, closed_form, rtol=1e-13)
 
 
+@pytest.mark.slow
 def test_batch_axes_and_transforms() -> None:
     times = jnp.linspace(0.0, 2.0, 9)
     operator = VolterraOperator(0.9, 1.1)
@@ -146,6 +148,7 @@ def test_integer_boolean_and_mixed_precision_inputs(dtype, expected) -> None:
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("decay", [0.0, 1e-4])
 def test_float32_stays_close_to_float64_over_a_long_series(decay: float) -> None:
     # 2 × 10⁵ irregular times: the associative scan sums in a tree, so float32

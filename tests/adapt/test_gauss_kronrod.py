@@ -167,6 +167,7 @@ class TestResult:
 
 
 class TestGradients:
+    @pytest.mark.slow
     @pytest.mark.parametrize(("name", "fn", "limits", "parameter"), _battery_params())
     def test_in_the_parameter(self, name, fn, limits, parameter) -> None:
         rule = GaussKronrod(rtol=1e-12, max_intervals=128)

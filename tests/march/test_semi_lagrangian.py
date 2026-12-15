@@ -187,6 +187,7 @@ def _smooth_problem():
     return field, nodes, readout, velocity_at
 
 
+@pytest.mark.slow
 def test_gradients_match_finite_differences():
     field, nodes, readout, velocity_at = _smooth_problem()
     dt = 0.05
@@ -202,6 +203,7 @@ def test_gradients_match_finite_differences():
     assert_grad_matches_fd(of_speed, jnp.asarray(1.0))
 
 
+@pytest.mark.slow
 def test_jit_and_vmap_over_a_batch_match_a_loop():
     field, nodes, readout, velocity_at = _smooth_problem()
     batch = jnp.stack([field, 2.0 * field, jnp.roll(field, 3)])
@@ -214,6 +216,7 @@ def test_jit_and_vmap_over_a_batch_match_a_loop():
     assert jnp.allclose(step(batch), jax.vmap(step)(batch), rtol=1e-13)
 
 
+@pytest.mark.slow
 def test_solver_under_diffeqsolve_matches_the_step():
     field, nodes, readout, velocity_at = _smooth_problem()
     velocity = velocity_at(1.0)

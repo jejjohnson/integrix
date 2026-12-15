@@ -186,6 +186,7 @@ class TestRomberg:
             result.value, _scipy(fn, lower, upper, parameter), rtol=rtol
         )
 
+    @pytest.mark.slow
     @pytest.mark.parametrize(
         ("name", "fn", "lower", "upper", "parameter"),
         _params(ROMBERG_BATTERY, "oscillatory"),
@@ -266,6 +267,7 @@ class TestCumulativeAdaptive:
         assert running.value.shape == (1,)
         assert float(running.value[0]) == 0.0
 
+    @pytest.mark.slow
     def test_gradient_in_the_parameter(self) -> None:
         nodes = jnp.linspace(0.0, 2.0, 5)
         assert_grad_matches_fd(

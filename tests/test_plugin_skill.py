@@ -40,6 +40,7 @@ _SHELF = ss.load()
 _PAGES = sorted(PLUGIN.rglob("*.md"))
 
 
+@pytest.mark.docs
 def test_shelf_is_current_and_covers_the_public_api() -> None:
     found = ss.violations(_SHELF, ss.public_names(_SHELF))
     assert found == [], "run uv run poe skill-shelf"
@@ -66,6 +67,7 @@ def test_every_public_module_is_on_the_shelf() -> None:
     assert public | {"integrix"} == set(_SHELF.modules)
 
 
+@pytest.mark.docs
 @pytest.mark.parametrize("path", _PAGES, ids=lambda p: str(p.relative_to(PLUGIN)))
 def test_named_api_is_current(path: Path) -> None:
     public = ss.module_names(_SHELF)

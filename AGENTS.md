@@ -129,14 +129,14 @@ Most rules here are tests, so CI tells you when one breaks. Read a test's docstr
 | Test | Enforces |
 |---|---|
 | `tests/test_public_api.py` | `__all__` sorted, unique and importable; `SUBMODULES` and `SUBPACKAGES` are exactly the modules and packages; every module declares a sorted `__all__`; the `py.typed` marker ships; `__version__` is dotted |
-| The `base-install` job in `ci.yml` | A fresh `pip install .` (no test group) has no quadax or hypothesis, and `integrix` imports there |
+| The `base-install` job in `environments.yml` | A fresh `pip install .` (no test group) has no quadax or hypothesis, and `integrix` imports there |
 | `tests/test_capabilities.py` | `docs/api/capabilities.md` is current; no name is bound to two different objects |
 | `tests/test_plugin_skill.py` | The plugin's shelf (`plugins/integrix/tree/shelf.toml`): every public name of every public module is in exactly one entry whose file names it; the generated parts of each `SKILL.md` are current; every `integrix.module.name` the plugin writes is public |
 | `tests/test_plugin_examples.py` | Every `python` block of the plugin runs (slow tier) |
 | `--doctest-modules` on `src/integrix` (`addopts`) | Every docstring `Examples:` block runs and prints what it says |
 | `tests/test_exceptions.py` | The hierarchy: every error is a `IntegrixError` and its stdlib base |
 | `tests/test_build_docs.py` | The two-tool docs pipeline: inventory parsing, anchor repair, link checking, the inventory port and the absolute nav URL in `docs/myst.yml`, the files copied to the site root (`ROOT_FILES`) |
-| `[tool.coverage.report] fail_under = 90` | Coverage of `src/integrix` in every coverage-enabled run (the fast tier in CI, `uv run poe test-cov`) |
+| `[tool.coverage.report] fail_under = 90` | Coverage of `src/integrix` in the unit tier's run in CI |
 | `strict_markers = true` | Only the registered tier markers (`slow`, `integration`) exist |
 | ruff (`select = E, F, I, UP, B, SIM, RUF`), ty | Lint (the whole repo, notebook code cells included), format, types on `src/integrix` and `scripts` |
 
@@ -164,14 +164,14 @@ Always run Python tools through `uv run` (never the system Python); `git`, `ls` 
 ```bash
 uv run poe                  # list every task (they live in [tool.poe.tasks] in pyproject.toml)
 uv run poe install          # uv sync --all-groups + pre-commit hooks
-uv run poe test             # fast tier + doctests on every core, no coverage (the inner loop)
-uv run poe test-cov         # the fast tier with coverage and the 90 % gate (what every PR runs)
-uv run poe test-slow        # the slow and integration tiers, where the gates live (main, nightly, `ci:full`)
-uv run poe test-all         # every tier with coverage
+uv run poe test             # the unit tier: unmarked tests and doctests, no coverage (the inner loop)
+uv run poe test-docs        # the docs tier: tests that read a README, a page or a notebook
+uv run poe test-extended    # the slow and integration tiers, where the gates live (CI runs them after the merge)
+uv run poe test-all         # every tier
 uv run poe lint             # ruff check .   (entire repo)
 uv run poe format           # ruff format . && ruff check --fix .
 uv run poe typecheck        # ty check src/integrix scripts (what CI runs)
-uv run poe check            # lint + format-check + typecheck + test-cov (what every PR checks)
+uv run poe check            # lint + format-check + typecheck + the unit tier (what every PR checks)
 uv run poe capabilities     # regenerate docs/api/capabilities.md
 uv run poe skill-shelf      # regenerate the generated parts of the plugin's skills
 uv run poe docs             # build both docs halves into public/ and check every link
@@ -184,21 +184,30 @@ uv run poe build            # wheel + sdist into dist/
 
 Extra arguments after a task name are passed to its command (`uv run poe test tests/test_exceptions.py -k stdlib`).
 
-`addopts` turns coverage on, and a partial run never reaches the 90 % gate, so pass `--no-cov` when running part of the suite:
+A partial run never reaches the coverage gate; `ci.py` passes `--no-cov` outside CI, and a plain `pytest` does not measure coverage:
 
 ```bash
-uv run pytest --no-cov tests/test_exceptions.py::test_every_error_derives_from_the_base -v
+uv run pytest tests/test_exceptions.py::test_every_error_derives_from_the_base -v
 ```
 
 ### Test tiers
 
-The markers are registered in `pyproject.toml` (`strict_markers = true`):
+The tiers, their names and the workflows are the same in every repository of the stack; the rules are in geostack's [testing strategy](https://github.com/jejjohnson/geostack/blob/main/docs/design/testing_strategy.md).
 
-- **Unmarked (fast):** unit tests and doctests, each well under a second of its own (JAX's first compile of a new shape aside). The fast tier alone must keep coverage above the 90 % gate.
-- **`@pytest.mark.slow`:** a test over ~1 s of its own: an order-of-accuracy sweep, a long rollout (10⁴ steps, a 10⁵-point spectrum), a hypothesis property sweep, a stiff solve. For a parametrised test, mark only the expensive cases (`pytest.param(..., marks=pytest.mark.slow)`). The gates (G0-exact, G0-scipy, G1-order, …) mostly live here.
+- **Unmarked (unit):** offline, deterministic, at most 5 s. The job summary lists every test over that, and CI fails one that takes over 10 s in a file the pull request changes. The margin is for slow runners and for compilation, which the first test to need a function pays for.
+- **`@pytest.mark.docs`:** reads a README, a docs page, a notebook or a skill card. A docs-only pull request runs only these, so CI fails an unmarked test that opens such a file.
+- **`@pytest.mark.slow`:** correct but over 5 s (an order-of-accuracy sweep, a long rollout, a hypothesis property sweep, a stiff solve). Make it smaller first. For a parametrised test, mark only the expensive cases (`pytest.param(..., marks=pytest.mark.slow)`). The gates (G0-exact, G0-scipy, G1-order, …) mostly live here.
 - **`@pytest.mark.integration`:** parity with another library's suite (every `tests/**/test_ported_*.py` sets `pytestmark = pytest.mark.integration`), end-to-end workflows, external tools.
+- **`@pytest.mark.validation`:** compares with a reference outside the repository: published numbers, data, another implementation.
 
-CI ("Tests", `ci.yml`) runs the fast tier with coverage on every PR, whatever its base, so a stacked PR is tested too: `uv run pytest -n auto -m "not slow and not integration"`, on Python 3.12 and 3.13. The slow and integration tiers run in a job of their own (`uv run pytest -n auto --no-cov -m "slow or integration"`) on every push to `main`, nightly, on demand, and on a PR labelled `ci:full`; add that label to a PR that changes a scheme, a gate or a ported suite. Both jobs run on every core with pytest-xdist and keep JAX's persistent compilation cache between runs, since most of the suite's time is XLA compiling small programs. A new test goes into the cheapest tier that still checks what it must: a gate that needs a sweep is slow, the smoke test beside it is fast.
+| Event | Tiers |
+|---|---|
+| Pull request | unit and docs, by what changed |
+| Pull request with the `ci:full` label (add it when a scheme, a gate or a ported suite changes) | slow and integration too |
+| Push to main, or `gh workflow run ci.yml --ref <branch>` | unit, docs, slow, integration |
+| Weekly (`full-tests.yml`) | all, on the lowest and the newest Python |
+
+Coverage of the unit tier is gated by `fail_under` in `pyproject.toml`. A failure on main files an issue labelled `ci-failure`, and the next run that passes the same tests closes it. `uv run --script .github/scripts/ci.py plan origin/main` shows what a branch would run. What differs from other repositories goes in `[tool.geostack.ci]` in `pyproject.toml`; `ci.yml` and the `ci*.py` scripts are synced from pypackage_template and are never edited here. The bare install is checked by `environments.yml`. A new test goes into the cheapest tier that still checks what it must: a gate that needs a sweep is slow, the smoke test beside it is unit.
 
 ### Tests that assert on random draws
 
@@ -211,7 +220,7 @@ integrix's tests draw random nodes, samples and integrands, and the expectation 
 
 All of these must pass, from the repo root:
 
-1. `uv run poe test`: zero failures (doctests included); after changing a scheme, a gate or a ported suite, `uv run poe test-slow` too.
+1. `uv run poe test`: zero failures (doctests included); after changing a scheme, a gate or a ported suite, `uv run poe test-extended` too.
 2. `uv run --group lint ruff check .`: the **entire** repo, which includes `tests/`, `scripts/` and the code cells of `docs/notebooks/*.ipynb`. Never lint a subdirectory: `ruff check src/integrix/` misses errors CI catches.
 3. `uv run --group lint ruff format --check .`
 4. `uv run poe typecheck` (`ty check src/integrix scripts`, as CI runs it).

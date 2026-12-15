@@ -129,6 +129,7 @@ def test_failed_solve_raises_convergence_error() -> None:
         solve_second_kind(Gaussian(), rule, _cosine, 0.9, solver=solver)
 
 
+@pytest.mark.slow
 def test_gradients_in_f_and_lambda_match_finite_differences() -> None:
     rule = gauss_legendre(8, (0.0, 1.0))
     points = jnp.array([[0.1], [0.55], [0.93]])

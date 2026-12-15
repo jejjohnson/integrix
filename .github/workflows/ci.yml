@@ -1,123 +1,184 @@
 name: Tests
 
-# Three tiers ("Test tiers" in AGENTS.md). Every PR, whatever its base (so a
-# stacked PR is tested too), runs the fast tier: unit tests and doctests, with
-# the 90 % coverage gate. The slow tier (order sweeps, long rollouts, property
-# sweeps) and the integration tier (ported parity suites) run on every push to
-# main, nightly, on demand, and on a PR labelled `ci:full`.
+# The test tiers of the stack, the same file in every repository:
+#   unit        unmarked tests, at most 5 s each    pull requests
+#   docs        read a README, a page or a notebook pull requests
+#   extended    slow and integration tests          pushes to main, or the ci:full label
+#   validation  against an outside reference        weekly (full-tests.yml)
+#
+# `scope` decides from the changed paths which of them a pull request runs, and
+# a pull request that another one is stacked on leaves its tests to the top.
+# What differs between repositories is in [tool.geostack.ci] in pyproject.toml.
+#
+# For every tier but validation, on any branch:
+#   gh workflow run ci.yml --ref <branch>
+# The ci:full label counts from the next push, or from a re-run.
+#
+# Synced from pypackage_template; change it there.
+
 on:
   push:
     branches: [main]
-  pull_request:
-    types: [opened, synchronize, reopened, labeled]
-  schedule:
-    - cron: "0 3 * * *"
+  pull_request: # every base, so the top of a stack is tested
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      weekly:
+        type: boolean
+        default: false
+
+# A push to a pull request cancels its older run; runs on main never cancel.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
-concurrency:
-  # Adding the `ci:full` label starts its own run, which must not cancel the
-  # fast run of the same commit.
-  group: tests-${{ github.ref }}-${{ github.event.action == 'labeled' && 'labeled' || 'push' }}
-  cancel-in-progress: true
-
-env:
-  # JAX's persistent compilation cache: most of the suite's time is XLA
-  # compiling small programs, and the cache survives between runs.
-  JAX_COMPILATION_CACHE_DIR: ${{ github.workspace }}/.jax-cache
-  JAX_PERSISTENT_CACHE_MIN_COMPILE_TIME_SECS: "0"
-  JAX_PERSISTENT_CACHE_MIN_ENTRY_SIZE_BYTES: "0"
-
 jobs:
-  fast:
-    name: fast (${{ matrix.python-version }})
-    # Adding the `ci:full` label starts the full job only; nothing here re-runs.
-    if: github.event.action != 'labeled'
-    runs-on: ubuntu-latest
+  scope:
+    uses: ./.github/workflows/stack-top.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      weekly: ${{ inputs.weekly || false }}
+
+  unit:
+    name: unit (${{ matrix.label }}, ${{ matrix.python }}, ${{ matrix.os }})
+    needs: scope
+    if: needs.scope.outputs.unit != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13"]
+        include: ${{ fromJSON(needs.scope.outputs.unit) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-tier
+        with:
+          tier: unit
+          job: ${{ toJSON(matrix) }}
+          changed-tests: ${{ needs.scope.outputs.changed-tests }}
+          packages: ${{ needs.scope.outputs.packages }}
+
+  docs:
+    name: docs (${{ matrix.label }}, ${{ matrix.python }}, ${{ matrix.os }})
+    needs: scope
+    if: needs.scope.outputs.docs != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.docs) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-tier
+        with:
+          tier: docs
+          job: ${{ toJSON(matrix) }}
+          packages: ${{ needs.scope.outputs.packages }}
+
+  extended:
+    name: extended (${{ matrix.label }}, ${{ matrix.python }}, ${{ matrix.os }})
+    needs: scope
+    if: needs.scope.outputs.extended != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.extended) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-tier
+        with:
+          tier: extended
+          job: ${{ toJSON(matrix) }}
+          packages: ${{ needs.scope.outputs.packages }}
+
+  validation:
+    name: validation (${{ matrix.label }}, ${{ matrix.python }}, ${{ matrix.os }})
+    needs: scope
+    if: needs.scope.outputs.validation != '[]'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.scope.outputs.validation) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/run-tier
+        with:
+          tier: validation
+          job: ${{ toJSON(matrix) }}
+          packages: ${{ needs.scope.outputs.packages }}
+
+  coverage:
+    needs: [scope, unit]
+    if: needs.scope.outputs.coverage == 'true'
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install dependencies
-        run: uv sync --group dev
-      - uses: actions/cache@v6
+          python-version: ${{ needs.scope.outputs.python }}
+      - uses: actions/download-artifact@v8
         with:
-          path: .jax-cache
-          key: jax-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('uv.lock') }}-fast-${{ github.run_id }}
-          restore-keys: |
-            jax-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('uv.lock') }}-fast-
-            jax-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('uv.lock') }}-
-      - name: Fast tier with coverage
-        run: uv run pytest -n auto -m "not slow and not integration"
-      - name: Upload coverage report
-        if: matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v7
+          pattern: ci-unit-*
+          path: ci-reports
+          merge-multiple: true
+      - name: Combine and check the floor
+        run: uv run --script .github/scripts/ci.py coverage
+      - uses: codecov/codecov-action@v7
+        if: ${{ !cancelled() }}
         with:
-          name: coverage-report
-          path: coverage.xml
-      - name: Upload coverage to Codecov
-        if: matrix.python-version == '3.12'
-        uses: codecov/codecov-action@v7
-        with:
-          files: ./coverage.xml
+          files: coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
-  full:
-    name: slow and integration
+  # One stable check for the whole workflow: a job that was not needed passes.
+  passed:
+    name: Tests passed
+    if: ${{ always() }}
+    needs: [scope, unit, docs, extended, validation, coverage]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the jobs
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")
+            and .scope.result == "success"' <<< "$RESULTS"
+
+  # A failure on main files an issue, and the next run that passes the same
+  # tier in the same environment closes it.
+  issue:
+    needs: [scope, unit, docs, extended, validation]
     if: >-
-      github.event_name != 'pull_request'
-      || (contains(github.event.pull_request.labels.*.name, 'ci:full')
-          && (github.event.action != 'labeled' || github.event.label.name == 'ci:full'))
+      always() && needs.scope.result == 'success' && github.ref == 'refs/heads/main'
+      && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
         with:
-          python-version: "3.12"
-      - name: Install dependencies
-        run: uv sync --group dev
-      - uses: actions/cache@v6
-        with:
-          path: .jax-cache
-          key: jax-${{ runner.os }}-py3.12-${{ hashFiles('uv.lock') }}-full-${{ github.run_id }}
-          restore-keys: |
-            jax-${{ runner.os }}-py3.12-${{ hashFiles('uv.lock') }}-full-
-            jax-${{ runner.os }}-py3.12-${{ hashFiles('uv.lock') }}-
-      # The gates (G0-exact, G0-scipy, G1-order, G1-port, …) live here; the
-      # fast tier already measured coverage, so this run does not.
-      - name: Slow and integration tiers
-        run: uv run pytest -n auto --no-cov -m "slow or integration"
-
-  # A bare install (no test group) must not pull in the test-only references,
-  # and integrix must import there. SciPy is not checked: JAX depends on it.
-  base-install:
-    if: github.event.action != 'labeled'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
-        with:
-          python-version: "3.12"
-      - name: Install the base distribution only
-        run: |
-          uv venv .venv-base
-          uv pip install --python .venv-base .
-      - name: The test references are absent and integrix imports
-        run: |
-          .venv-base/bin/python - <<'PY'
-          import importlib.util
-
-          references = ("quadax", "hypothesis")
-          present = [name for name in references if importlib.util.find_spec(name)]
-          assert not present, f"the base install pulled in {present}"
-
-          import integrix
-
-          print("integrix", integrix.__version__, "imports without the test group")
-          PY
+          pattern: ci-*
+          path: ci-reports
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: |
+            ${{ needs.scope.outputs.unit }}
+            ${{ needs.scope.outputs.docs }}
+            ${{ needs.scope.outputs.extended }}
+            ${{ needs.scope.outputs.validation }}
+        run: uv run --script .github/scripts/ci.py issue "$JOBS"
