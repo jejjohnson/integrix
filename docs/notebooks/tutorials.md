@@ -995,12 +995,13 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 - tune the model on one set of years and test it on another;
 - say which number the gauge can't pin down.
 
-**Symbols.** $S$ is the water held as snow and $V$ is the water in the store, both in mm. $T_\text{air}$ is the temperature of the air and $T_0$ is the temperature at which snow melts. $P_\text{s}$ and $P_\text{r}$ are snowfall and rain, in mm per day, and $m$ is how much snow melts per degree and day. $\tau_\text{r}$ is how long the store remembers, $R_k$ is the river on day $k$, $y_k$ is the gauge and $\sigma$ is its noise.
+**Symbols.** $S$ is the water held as snow and $V$ is the water in the store, both in mm. $T_\text{air}$ is the temperature of the air and $T_0$ is the temperature at which snow melts. $P_\text{s}$ and $P_\text{r}$ are snowfall and rain, in mm per day, $m$ is how much snow melts per degree and day, and $F$ is the melt, in mm per day. $\tau_\text{r}$ is how long the store remembers, $R_k$ is the river on day $k$, $y_k$ is the gauge and $\sigma$ is its noise.
 
 **Key equations**
 
-- Snow: $\dot{S} = P_\text{s} - m \max(T_\text{air} - T_0, 0)$ while there is snow to melt
-- The store: $\dot{V} = P_\text{r} + m \max(T_\text{air} - T_0, 0) - V / \tau_\text{r}$, and the river is $R = V / \tau_\text{r}$
+- The melt: $F = m \max(T_\text{air} - T_0, 0)$ while $S > 0$, and $F = 0$ once the snow is gone
+- Snow: $\dot{S} = P_\text{s} - F$
+- The store: $\dot{V} = P_\text{r} + F - V / \tau_\text{r}$, with the same $F$, so no water appears from nowhere; the river is $R = V / \tau_\text{r}$
 - The cost: $\mathcal{J}(\gvect{\theta}) = \frac{1}{2} \sum_k (R_k(\gvect{\theta}) - y_k)^2 / \sigma^2$ for $\gvect{\theta} = (m, T_0, \tau_\text{r})$
 
 **Under the hood.** One solve with samples and events, one gradient through it, and a solver from [the optimisation series](https://jejjohnson.github.io/argminax/tutorials/).
