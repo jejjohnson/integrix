@@ -401,45 +401,56 @@ $$\vect{r}_k = \mat{E}_1 \gvect{\xi}_k - f(t_k, \mat{E}_0 \gvect{\xi}_k) = \vect
 
 where $\mat{E}_0$ and $\mat{E}_1$ select $\vect{x}$ and $\dot{\vect{x}}$ from $\gvect{\xi}$. The residual is nonlinear in $\gvect{\xi}$, so it is linearised at the predicted mean: EK1 keeps the Jacobian $\mat{J}_f$, EK0 drops it, and the update becomes one Kalman step with no observation noise. This is a Kalman filter with the ODE in place of data, and its steps are gaussx's square-root predict and update, so no covariance is ever formed. The start $\gvect{\xi}_0$ comes from $\vect{x}_0$ by Taylor-mode differentiation ([`taylor_coefficients`](xref:api#integrix.march.taylor_coefficients)), and the steps run in coordinates scaled by $h$, where the prior's transition does not depend on the step.
 
-The prior's scale $\sigma$ sets the size of the covariance, and nothing in the prior knows it. The default calibration estimates it by maximum likelihood from the whitened residuals, $\hat{\sigma}^2 = \frac{1}{K D_x} \sum_k \vect{r}_k^\top \mat{S}_k^{-1} \vect{r}_k$, with $\mat{S}_k$ the residual's predicted covariance; a dynamic calibration re-estimates it at each step instead (Bosch, Hennig and Tronarp 2021). We solve Lorenz-63 for two time units and compare with RK4 at a step a hundred times smaller.
+The prior's scale $\sigma$ sets the size of the covariance, and nothing in the prior knows it. The default calibration estimates it by maximum likelihood from the whitened residuals, $\hat{\sigma}^2 = \frac{1}{K D_x} \sum_k \vect{r}_k^\top \mat{S}_k^{-1} \vect{r}_k$, with $\mat{S}_k$ the residual's predicted covariance; a dynamic calibration re-estimates it at each step instead (Bosch, Hennig and Tronarp 2021). We solve a small plankton model for forty days, long enough for a bloom, and compare with RK4 at a step a hundred times smaller. Nutrients $N$ feed the phytoplankton $P$, which feeds the zooplankton $Z$, all in mmol N m⁻³, and what is lost on the way goes back to the nutrients.
 
 ```python
-# Shapes: D_x = 3 and q = 3, so ξ has 12 coefficients; K = 200 steps of h = 0.01
-def lorenz63(t, x, args):
-    sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0
+# Shapes: D_x = 3 and q = 3, so ξ has 12 coefficients; K = 400 steps of h = 0.1 day
+def plankton(t, x, args):
+    nutrient, phyto, zoo = x
+    # uptake N P / (½ + N), at 1 per day
+    uptake = nutrient * phyto / (0.5 + nutrient)
+    # grazing 0.8 P² Z / (0.6² + P²), of which half is assimilated
+    grazing = 0.8 * phyto**2 * zoo / (0.36 + phyto**2)
+    # what dies: 5 % of P and 10 % of Z per day
+    phyto_loss, zoo_loss = 0.05 * phyto, 0.1 * zoo
+    recycled = 0.5 * grazing + phyto_loss + zoo_loss
     return jnp.stack(
-        [sigma * (x[1] - x[0]), x[0] * (rho - x[2]) - x[1], x[0] * x[1] - beta * x[2]]
+        [
+            recycled - uptake,
+            uptake - grazing - phyto_loss,
+            0.5 * grazing - zoo_loss,
+        ]
     )
 
 
-x0 = jnp.array([1.0, 1.0, 1.0])                                   # → (3,)
+x0 = jnp.array([8.0, 0.3, 0.2])                                   # → (3,)
 every_step = dfx.SaveAt(steps=True)
 # today (integrix)
 # ξ = [x; ẋ; ẍ; x⃛], conditioned on ẋ − f(x) = 0 at each step
 solver = march.ODEFilter(num_derivatives=3)
-states = march.run(solver, lorenz63, 0.0, x0, 0.01, 200, saveat=every_step)
+states = march.run(solver, plankton, 0.0, x0, 0.1, 400, saveat=every_step)
 # today (integrix)
 # σ̂ of the whole march at every step
-posterior = solver.solution(states)                               # → mean (200, 12)
+posterior = solver.solution(states)                               # → mean (400, 12)
 # today (integrix)
 # the reference: RK4 at h / 100, every 100th step
 fine = march.run(
-    march.RK4Classic(), lorenz63, 0.0, x0, 1e-4, 20_000, saveat=every_step
-)[99::100]                                                        # → (200, 3)
-error = jnp.abs(posterior.mean[:, :3] - fine)                     # → (200, 3)
-std = posterior.std[:, :3]                                        # → (200, 3)
+    march.RK4Classic(), plankton, 0.0, x0, 1e-3, 40_000, saveat=every_step
+)[99::100]                                                        # → (400, 3)
+error = jnp.abs(posterior.mean[:, :3] - fine)                     # → (400, 3)
+std = posterior.std[:, :3]                                        # → (400, 3)
 print(f"largest error         {float(jnp.max(error)):.1e}")
 print(f"largest std           {float(jnp.max(std)):.1e}")
 print(f"errors within 2 std   {float(jnp.mean(error < 2.0 * std)):.0%}")
 ```
 
 ```text
-largest error         1.1e-03
-largest std           3.3e-03
+largest error         2.0e-03
+largest std           5.9e-03
 errors within 2 std   100%
 ```
 
-The standard deviation is the right size: every error lies within two standard deviations, and the largest standard deviation is three times the largest error. With fixed steps the maximum-likelihood scale errs on the safe side, and over many initial conditions the normalised errors have a variance well below one. `strategy="smoother"` conditions each state on every residual, before and after it, and keeps the backward conditional $p(\gvect{\xi}_{k-1} \mid \gvect{\xi}_k)$ of each step as arrays; that chain is the posterior as a Gauss–Markov process run backwards, which a likelihood for an ODE's parameters reads.
+The standard deviation is the right size: every error lies within two standard deviations, and the largest standard deviation is three times the largest error. With fixed steps the maximum-likelihood scale usually errs on the safe side: over twelve random starts near this one, the normalised errors have a variance of 0.4 on average, although one start reaches 2.5. `strategy="smoother"` conditions each state on every residual, before and after it, and keeps the backward conditional $p(\gvect{\xi}_{k-1} \mid \gvect{\xi}_k)$ of each step as arrays; that chain is the posterior as a Gauss–Markov process run backwards, which a likelihood for an ODE's parameters reads.
 
 ## Local stencils and global transforms in space
 

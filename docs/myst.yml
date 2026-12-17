@@ -64,8 +64,9 @@ project:
           children:
             - file: theory/notation.md
             - file: theory/references.md
-    - title: Examples
+    - title: Tutorials and examples
       children:
+        - file: notebooks/tutorials.md
         - file: notebooks/theory_convergence.ipynb
     - title: Project
       children:
