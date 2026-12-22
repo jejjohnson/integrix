@@ -25,91 +25,126 @@ A chapter is one subject and a notebook is one sitting with one idea. Each chapt
 
 **Status.** *New* means the notebook has not been written. *Rework* means that an example in our docs already does part of it, and moves into the series. A ⚒ marks a notebook that needs code we don't have yet, and [the list at the end](#int-build-list) says what is missing. Every number under *Where it breaks* was measured, on a small version of the system it names.
 
+(int-levels-roles)=
+## Levels and roles
+
+The whole series is one sentence: **add up samples with the right weights, put the samples where the error is, step forward in time when the samples aren't known yet, and run the whole thing backwards for its gradient.** Every chapter opens one word of that sentence, and every notebook opens one word of its chapter. So each entry in the contents carries a level and a role, and a notebook also says what you call in it.
+
+**The level is how deep you have opened the method.** Level 1 runs all of it on one problem, which is what the three applications of Part IX do. Level 2 opens one piece, and level 3 opens one piece of that.
+
+**The role is the job a piece does for the entry above it**, named as a part of speech after GeoStack's [role ladder](https://github.com/jejjohnson/geostack/blob/main/plugins/geostack/skills/role-ladder/SKILL.md).
+
+| Role | It answers | Chapters | Example |
+| --- | --- | --- | --- |
+| noun | what is it about? | [1](#int-ch1), [2](#int-ch2), [7](#int-ch7), [15](#int-ch15) | a weighted sum, a blur, a random push |
+| adjective | what is it like, and what does that allow? | [11](#int-ch11), [13](#int-ch13) | stiff, conservative, energy-keeping |
+| verb | what is done? | [3](#int-ch3), [8](#int-ch8), [14](#int-ch14) | step, keep a running total, differentiate |
+| adverb | how, and what could you swap? | [4](#int-ch4), [5](#int-ch5), [9](#int-ch9), [12](#int-ch12) | adaptively, at random points, by following the ash cloud |
+| noun phrase | what holds the answer? | [6](#int-ch6), [16](#int-ch16) | a belief about a sum, with its error bar |
+| sentence | what does the whole thing do? | [17](#int-ch17) to [19](#int-ch19) | a year in the upper ocean, and which forcing mattered |
+
+The adjectives matter most in Parts V and VI. "Stiff" describes the ocean column's equation, and it decides which adverbs you may use: an explicit step blows up, whereas an implicit one doesn't. [Chapter 10](#int-ch10) is marked **mixed**, because it takes one solve apart and its pieces have different roles: the term is a noun, the solver and the controller are adverbs.
+
+**What you call is the main object you import, and its rung on the same ladder.** The two can differ because a role looks up at the chapter above it, whereas a rung stays with the object wherever it is used. [7.1](#int-ch7) is a noun (the blur), but what you call is `convolution`, which builds it. A name with a dot belongs to diffrax.
+
+| Rung | What it is | Same word as |
+| --- | --- | --- |
+| structure | what the calls act on, such as an integral operator or a sampled path | noun |
+| primitive | one call on it | verb |
+| strategy | settings that say how to compute | adverb |
+| model | an object that holds meaning and state | noun phrase |
+| algorithm | a method over models, as one function | sentence |
+| setup | builds a structure or a model's state once, beside the ladder | none |
+
+A dash means that the notebook needs new code (⚒) or builds the idea by hand. Where a notebook uses several objects, the column gives the one that carries its idea.
+
 (int-contents)=
 ## Contents
 
 The name in brackets is the [system](#int-systems) the notebook runs on.
 
+The columns on the left are the level, the status, the role and the rung of what you call: ✓ a notebook covers it today, ◐ part of it exists, ○ it is still to be written.
+
 ```text
-Add it up (50)        ★ = core path, ⚒ = needs new code
-├── I · One sum (7): what is an integral, to a computer?
-│   ├── 1  A weighted sum
-│   │   ├── ★ 1.1  A column, a band, a plume, a map: five integrals, one form  [column of air]
-│   │   ├── ★ 1.2  Where the weights come from, and why a negative one hurts  [column of air]
-│   │   ├── ★ 1.3  Smooth, round or kinked: how fast does the error fall?  [ice edge]
-│   │   └──   1.4  What if you have coefficients, not samples? Hats, waves, and moving weights between grids  [global map]
-│   └── 2  Sums over the Earth
-│       ├── ★ 2.1  The mean temperature of a round planet: several axes, missing data  [global map]
-│       ├── ★ 2.2  Every slice of a plume carries the same gas: line integrals, strips, and fluxes that cancel  [methane plume]
-│       └──   2.3  A budget that won't close: single precision and cancellation  [global map]
-├── II · A running total (3): how much so far?
-│   └── 3  Scans
-│       ├── ★ 3.1  How much light is left? Running integrals from either end  [column of air]
-│       ├──   3.2  How far has the puff gone? Drift, distance, and small errors that pile up  [methane puff]
-│       └── ★ 3.3  Yesterday's rain is still in the river: integrals with a memory  [river]
-├── III · How many points? (6): and where do they go?
-│   ├── 4  Let the error decide
-│   │   ├── ★ 4.1  Two rules, one error estimate: a narrow line, under jit  [methane line]
-│   │   ├──   4.2  When is the next plume? An integral that never ends  [methane plumes]
-│   │   └──   4.3  What the satellite missed: heavy tails, added up in logs  [methane plumes]
-│   ├── 5  Too many dimensions for a grid
-│   │   ├── ★ 5.1  Random points, better-spread points, and an honest error bar  [methane plume]
-│   │   └──   5.2  Draw from the wrong place, then correct: importance weights and when they lie  [river floods]
-│   └── 6  A belief about the sum
-│       └──   6.1  Each point is expensive: Bayesian quadrature, and when its error bar lies  [band of light]
-├── IV · An integral at every point (3): what if the answer is a field?
-│   └── 7  Integral operators
-│       ├── ★ 7.1  Blur: an operator you never write down, and its FFT  [satellite image]
-│       ├──   7.2  One well, then many: Green's functions, and the same trick for plumes  [groundwater]
-│       └──   7.3  The unknown is inside the integral: light between snow and cloud  [snow and cloud]
-├── V · One step at a time (9): what if the slope depends on the answer?
-│   ├── 8  One step
-│   │   ├── ★ 8.1  An ODE is an integral you can't see all of yet: Euler to RK4  [plankton]
-│   │   ├── ★ 8.2  Halve the step, then what? Order, and any scheme from its table  [plankton]
-│   │   └──   8.3  Look back instead of ahead: Adams–Bashforth, leapfrog, and their first steps  [lake waves]
-│   ├── 9  How big a step?
-│   │   ├── ★ 9.1  The step that blows up: stability, wiggles and the CFL limit  [ocean column]
-│   │   └── ★ 9.2  Let the error choose the step: tolerances, controllers, and units that fool them  [plankton]
-│   └── 10 Diffrax: small parts that snap together
-│       ├── ★ 10.1 One solve, five parts: term, solver, controller, saving, adjoint  [plankton]
-│       ├── ★ 10.2 What the solver remembers: its state, and the loop written by hand  [lake waves]
-│       ├──   10.3 Daily weather into an ODE: samples that cost you an order, and stopping when the snow is gone  [snowmelt]
-│       └──   10.4 Write your own solver, and test it  [plankton]
-├── VI · Fast and slow (11): what if one part is in a hurry?
-│   ├── 11 Stiff problems
-│   │   ├── ★ 11.1 A thousand tiny steps for nothing: what stiff means, and implicit steps  [carbon pools]
-│   │   ├── ★ 11.2 Explicit where you can, implicit where you must: IMEX, matrix-free  [ocean column]
-│   │   ├──   11.3 Solve the linear part exactly: a closed form inside the step  ⚒  [lake waves]
-│   │   └──   11.4 Fast waves, slow currents: small steps inside a big one  [lake waves]
-│   ├── 12 Go with the flow
-│   │   ├── ★ 12.1 Ask where the air came from: semi-Lagrangian steps  [ash cloud]
-│   │   ├──   12.2 Follow the buoys, even over the pole: steps on a curved surface  [drifting buoys]
-│   │   └──   12.3 Round the pole, with waves and forcing  ⚒  [ash cloud]
-│   └── 13 Keep what nature keeps
-│       ├── ★ 13.1 No new highs, no new lows: steps that keep a sharp edge clean  [ash cloud]
-│       ├──   13.2 Never below zero, never lose a gram: positive, conservative steps  ⚒  [carbon pools]
-│       ├──   13.3 A million years without drifting off: energy and symplectic steps  [comet]
-│       └──   13.4 A quiet start: filter out the waves you didn't ask for  ⚒  [lake waves]
-├── VII · Run it backwards (5): what made the answer change?
-│   └── 14 Gradients through time
-│       ├── ★ 14.1 The gradient of a sum is its weights, and of a running sum a sum from the other end  [column of air]
-│       ├── ★ 14.2 The backward march: differentiate the steps, or step the derivative?  [plankton]
-│       ├── ★ 14.3 Ten thousand steps won't fit in memory: checkpoints, truncation, reversible steps  [lake waves]
-│       ├──   14.4 Through an implicit step, without the matrix  ⚒  [ocean column]
-│       └──   14.5 Learn the term you left out: a small network inside the ODE  [plankton]
-├── VIII · Not quite sure (3): what if the push is random, or the solver is wrong?
-│   ├── 15 Random pushes
-│   │   ├── ★ 15.1 Weather shakes the sea: Brownian motion, SDEs, and two kinds of right  [sea temperature]
-│   │   └──   15.2 One particle or the whole cloud: from paths to a density, and the drift you forgot  [ash cloud]
-│   └── 16 A belief about the solution
-│       └──   16.1 An ODE solver with error bars, and what a filter does with them  [plankton]
-└── IX · Put it to work (3): does it hold up on a real problem?
-    ├── 17 Atmosphere
-    │   └──   17.1 From a spectrum to an emission rate, and how sure we are  [methane plume]
-    ├── 18 Ocean
-    │   └──   18.1 A year in the upper ocean, and which forcing mattered  [ocean column]
-    └── 19 Land
-        └──   19.1 From rain and snow to a river, tuned on its gauge  [river]
+L1    sentence                Add it up (50)        ★ = core path, ⚒ = needs new code
+                              ├── I · One sum (7): what is an integral, to a computer?
+L2    noun                    │   ├── 1  A weighted sum
+L3  ◐ noun         primitive  │   │   ├── ★ 1.1  A column, a band, a plume, a map: five integrals, one form  [column of air]
+L3  ◐ noun         primitive  │   │   ├── ★ 1.2  Where the weights come from, and why a negative one hurts  [column of air]
+L3  ◐ adjective    primitive  │   │   ├── ★ 1.3  Smooth, round or kinked: how fast does the error fall?  [ice edge]
+L3  ◐ noun         primitive  │   │   └──   1.4  What if you have coefficients, not samples? Hats, waves, and moving weights between grids  [global map]
+L2    noun                    │   └── 2  Sums over the Earth
+L3  ◐ noun         primitive  │       ├── ★ 2.1  The mean temperature of a round planet: several axes, missing data  [global map]
+L3  ◐ noun         primitive  │       ├── ★ 2.2  Every slice of a plume carries the same gas: line integrals, strips, and fluxes that cancel  [methane plume]
+L3  ◐ adjective    primitive  │       └──   2.3  A budget that won't close: single precision and cancellation  [global map]
+                              ├── II · A running total (3): how much so far?
+L2    verb                    │   └── 3  Scans
+L3  ◐ verb         primitive  │       ├── ★ 3.1  How much light is left? Running integrals from either end  [column of air]
+L3  ○ verb         primitive  │       ├──   3.2  How far has the puff gone? Drift, distance, and small errors that pile up  [methane puff]
+L3  ○ adjective    structure  │       └── ★ 3.3  Yesterday's rain is still in the river: integrals with a memory  [river]
+                              ├── III · How many points? (6): and where do they go?
+L2    adverb                  │   ├── 4  Let the error decide
+L3  ◐ adverb       strategy   │   │   ├── ★ 4.1  Two rules, one error estimate: a narrow line, under jit  [methane line]
+L3  ◐ adjective    strategy   │   │   ├──   4.2  When is the next plume? An integral that never ends  [methane plumes]
+L3  ◐ adverb       primitive  │   │   └──   4.3  What the satellite missed: heavy tails, added up in logs  [methane plumes]
+L2    adverb                  │   ├── 5  Too many dimensions for a grid
+L3  ◐ adverb       primitive  │   │   ├── ★ 5.1  Random points, better-spread points, and an honest error bar  [methane plume]
+L3  ◐ adverb       primitive  │   │   └──   5.2  Draw from the wrong place, then correct: importance weights and when they lie  [river floods]
+L2    noun phrase             │   └── 6  A belief about the sum
+L3  ○ noun phrase  primitive  │       └──   6.1  Each point is expensive: Bayesian quadrature, and when its error bar lies  [band of light]
+                              ├── IV · An integral at every point (3): what if the answer is a field?
+L2    noun                    │   └── 7  Integral operators
+L3  ○ noun         setup      │       ├── ★ 7.1  Blur: an operator you never write down, and its FFT  [satellite image]
+L3  ○ noun         setup      │       ├──   7.2  One well, then many: Green's functions, and the same trick for plumes  [groundwater]
+L3  ○ verb         primitive  │       └──   7.3  The unknown is inside the integral: light between snow and cloud  [snow and cloud]
+                              ├── V · One step at a time (9): what if the slope depends on the answer?
+L2    verb                    │   ├── 8  One step
+L3  ◐ verb         primitive  │   │   ├── ★ 8.1  An ODE is an integral you can't see all of yet: Euler to RK4  [plankton]
+L3  ◐ adverb       primitive  │   │   ├── ★ 8.2  Halve the step, then what? Order, and any scheme from its table  [plankton]
+L3  ○ adverb       primitive  │   │   └──   8.3  Look back instead of ahead: Adams–Bashforth, leapfrog, and their first steps  [lake waves]
+L2    adverb                  │   ├── 9  How big a step?
+L3  ◐ adjective    primitive  │   │   ├── ★ 9.1  The step that blows up: stability, wiggles and the CFL limit  [ocean column]
+L3  ○ adverb       strategy   │   │   └── ★ 9.2  Let the error choose the step: tolerances, controllers, and units that fool them  [plankton]
+L2    mixed                   │   └── 10 Diffrax: small parts that snap together
+L3  ○ mixed        algorithm  │       ├── ★ 10.1 One solve, five parts: term, solver, controller, saving, adjoint  [plankton]
+L3  ○ noun                    │       ├── ★ 10.2 What the solver remembers: its state, and the loop written by hand  [lake waves]
+L3  ◐ noun         structure  │       ├──   10.3 Daily weather into an ODE: samples that cost you an order, and stopping when the snow is gone  [snowmelt]
+L3  ○ adverb                  │       └──   10.4 Write your own solver, and test it  [plankton]
+                              ├── VI · Fast and slow (11): what if one part is in a hurry?
+L2    adjective               │   ├── 11 Stiff problems
+L3  ○ adverb       strategy   │   │   ├── ★ 11.1 A thousand tiny steps for nothing: what stiff means, and implicit steps  [carbon pools]
+L3  ○ adverb       setup      │   │   ├── ★ 11.2 Explicit where you can, implicit where you must: IMEX, matrix-free  [ocean column]
+L3  ○ adverb                  │   │   ├──   11.3 Solve the linear part exactly: a closed form inside the step  ⚒  [lake waves]
+L3  ○ adverb       primitive  │   │   └──   11.4 Fast waves, slow currents: small steps inside a big one  [lake waves]
+L2    adverb                  │   ├── 12 Go with the flow
+L3  ◐ adverb       primitive  │   │   ├── ★ 12.1 Ask where the air came from: semi-Lagrangian steps  [ash cloud]
+L3  ○ adverb       primitive  │   │   ├──   12.2 Follow the buoys, even over the pole: steps on a curved surface  [drifting buoys]
+L3  ○ adverb                  │   │   └──   12.3 Round the pole, with waves and forcing  ⚒  [ash cloud]
+L2    adjective               │   └── 13 Keep what nature keeps
+L3  ○ adjective    strategy   │       ├── ★ 13.1 No new highs, no new lows: steps that keep a sharp edge clean  [ash cloud]
+L3  ○ adjective               │       ├──   13.2 Never below zero, never lose a gram: positive, conservative steps  ⚒  [carbon pools]
+L3  ○ adjective    strategy   │       ├──   13.3 A million years without drifting off: energy and symplectic steps  [comet]
+L3  ○ verb                    │       └──   13.4 A quiet start: filter out the waves you didn't ask for  ⚒  [lake waves]
+                              ├── VII · Run it backwards (5): what made the answer change?
+L2    verb                    │   └── 14 Gradients through time
+L3  ◐ verb         primitive  │       ├── ★ 14.1 The gradient of a sum is its weights, and of a running sum a sum from the other end  [column of air]
+L3  ◐ adverb       strategy   │       ├── ★ 14.2 The backward march: differentiate the steps, or step the derivative?  [plankton]
+L3  ◐ adverb       strategy   │       ├── ★ 14.3 Ten thousand steps won't fit in memory: checkpoints, truncation, reversible steps  [lake waves]
+L3  ○ adverb                  │       ├──   14.4 Through an implicit step, without the matrix  ⚒  [ocean column]
+L3  ○ verb         algorithm  │       └──   14.5 Learn the term you left out: a small network inside the ODE  [plankton]
+                              ├── VIII · Not quite sure (3): what if the push is random, or the solver is wrong?
+L2    noun                    │   ├── 15 Random pushes
+L3  ○ noun         structure  │   │   ├── ★ 15.1 Weather shakes the sea: Brownian motion, SDEs, and two kinds of right  [sea temperature]
+L3  ○ noun                    │   │   └──   15.2 One particle or the whole cloud: from paths to a density, and the drift you forgot  [ash cloud]
+L2    noun phrase             │   └── 16 A belief about the solution
+L3  ◐ noun phrase  strategy   │       └──   16.1 An ODE solver with error bars, and what a filter does with them  [plankton]
+                              └── IX · Put it to work (3): does it hold up on a real problem?
+L1    sentence                    ├── 17 Atmosphere
+L1  ◐ sentence     algorithm      │   └──   17.1 From a spectrum to an emission rate, and how sure we are  [methane plume]
+L1    sentence                    ├── 18 Ocean
+L1  ○ sentence     setup          │   └──   18.1 A year in the upper ocean, and which forcing mattered  [ocean column]
+L1    sentence                    └── 19 Land
+L1  ○ sentence     structure          └──   19.1 From rain and snow to a river, tuned on its gauge  [river]
 ```
 
 (int-systems)=
@@ -191,6 +226,8 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 (int-ch1)=
 ### 1 · A weighted sum
 
+**Level 2 · noun.** The weighted sum, which is what an integral is to a computer.
+
 **ELI5.** You want to know how much juice is in an oddly shaped bottle. You cut it into slices in your mind, guess how wide each slice is, and add them up. A thick slice counts for more than a thin one. If the bottle is smooth, a few slices will do. If it has a sharp shoulder, you need a slice edge exactly there, or a great many slices.
 
 **What it is.** The first notebook takes five quantities that look different, from the methane in a column of air to the mean of a global map, and writes them all in the same form. The second asks where the weights come from, and shows why a clever rule with negative weights ruins noisy data. The third measures how fast the error falls for a smooth curve, for a curve that goes round a circle and for one with a corner in it. The fourth starts from a field stored as coefficients, and moves a set of weights from one grid to another.
@@ -221,15 +258,17 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Take a methane profile at 21 evenly spaced pressures, with 1% noise on each value. The highest-order rule for those points is exact without the noise, and with it the column average is off by about 3,250 ppb, which is more than the methane that is there. The plain trapezoid rule is off by 4 ppb.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 1.1 ★ | A column, a band, a plume, a map: five integrals, one form | column of air | nodes and weights, one form for an average, a flux and a mass | rework, [theory 1](../theory/01_integral.md) |
-| 1.2 ★ | Where the weights come from, and why a negative one hurts | column of air | matching powers, positive and negative weights, noise | rework, [theory 2](../theory/02_weighted_summation.md) |
-| 1.3 ★ | Smooth, round or kinked: how fast does the error fall? | ice edge | rates you can measure, a circle, a corner, splitting at the kink | rework, [global and local convergence](theory_convergence.ipynb) |
-| 1.4 | What if you have coefficients, not samples? Hats, waves, and moving weights between grids | global map | weights of a basis, the transpose moves a rule, zonal means from harmonics | rework, [theory 4](../theory/04_bases_and_stencils.md) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1.1 ★ | A column, a band, a plume, a map: five integrals, one form | noun | `integrate` (primitive) | column of air | nodes and weights, one form for an average, a flux and a mass | rework, [theory 1](../theory/01_integral.md) |
+| 1.2 ★ | Where the weights come from, and why a negative one hurts | noun | `integrate` (primitive) | column of air | matching powers, positive and negative weights, noise | rework, [theory 2](../theory/02_weighted_summation.md) |
+| 1.3 ★ | Smooth, round or kinked: how fast does the error fall? | adjective | `integrate` (primitive) | ice edge | rates you can measure, a circle, a corner, splitting at the kink | rework, [global and local convergence](theory_convergence.ipynb) |
+| 1.4 | What if you have coefficients, not samples? Hats, waves, and moving weights between grids | noun | `integrate` (primitive) | global map | weights of a basis, the transpose moves a rule, zonal means from harmonics | rework, [theory 4](../theory/04_bases_and_stencils.md) |
 
 (int-ch2)=
 ### 2 · Sums over the Earth
+
+**Level 2 · noun.** Sums over cells, slices and masks of the Earth.
 
 **ELI5.** Peel an orange and flatten the peel. The strips near the top and the bottom are tiny, and the ones in the middle are wide. If you ask every strip how warm it is and count each answer once, the tiny cold strips get far too much say. So you weigh each answer by the size of its strip.
 
@@ -260,11 +299,11 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Average a map of temperature without the areas and the planet comes out 5 K too cold. A finer grid doesn't help: the error is 5 K at ten degrees, at one degree and at a quarter of a degree.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 2.1 ★ | The mean temperature of a round planet: several axes, missing data | global map | areas of cells, several axes, masks, NaN as a choice of domain | rework, [theory 5](../theory/05_rules.md), [spatial integrals](../guide/spatial_integrals.md) |
-| 2.2 ★ | Every slice of a plume carries the same gas: line integrals, strips, and fluxes that cancel | methane plume | mass in a patch, flow across a line, the divergence theorem in cells | rework, [theory 12](../theory/12_spatial.md), [spatial integrals](../guide/spatial_integrals.md) |
-| 2.3 | A budget that won't close: single precision and cancellation | global map | rounding, the order of a sum, subtract first and add later | rework, [theory 11](../theory/11_precision.md) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.1 ★ | The mean temperature of a round planet: several axes, missing data | noun | `weighted_mean` (primitive) | global map | areas of cells, several axes, masks, NaN as a choice of domain | rework, [theory 5](../theory/05_rules.md), [spatial integrals](../guide/spatial_integrals.md) |
+| 2.2 ★ | Every slice of a plume carries the same gas: line integrals, strips, and fluxes that cancel | noun | `integrate` (primitive) | methane plume | mass in a patch, flow across a line, the divergence theorem in cells | rework, [theory 12](../theory/12_spatial.md), [spatial integrals](../guide/spatial_integrals.md) |
+| 2.3 | A budget that won't close: single precision and cancellation | adjective | `integrate` (primitive) | global map | rounding, the order of a sum, subtract first and add later | rework, [theory 11](../theory/11_precision.md) |
 
 (int-part-2)=
 ## Part II · A running total
@@ -283,6 +322,8 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 (int-ch3)=
 ### 3 · Scans
+
+**Level 2 · verb.** Keep a running total.
 
 **ELI5.** You are walking home and counting your steps. At every lamp post you can say how far you have come, because you kept the count. If each step is measured a tiny bit too long, nobody notices at the first lamp post. At the thousandth you think you are in the next town.
 
@@ -313,11 +354,11 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Follow a puff for a day with a wind that is measured every ten minutes. Random errors of 0.5 m s⁻¹ leave it 3.6 km from where it should be. A steady bias of only 0.1 m s⁻¹ leaves it 8.6 km away.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 3.1 ★ | How much light is left? Running integrals from either end | column of air | optical depth, from the top or the bottom, a scan as a tree | rework, [theory 6](../theory/06_scans.md) |
-| 3.2 | How far has the puff gone? Drift, distance, and small errors that pile up | methane puff | path against distance, a corner in calm air, bias against noise | new |
-| 3.3 ★ | Yesterday's rain is still in the river: integrals with a memory | river | a fading memory, one number in place of all the past, events that set off events | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3.1 ★ | How much light is left? Running integrals from either end | verb | `cumulative` (primitive) | column of air | optical depth, from the top or the bottom, a scan as a tree | rework, [theory 6](../theory/06_scans.md) |
+| 3.2 | How far has the puff gone? Drift, distance, and small errors that pile up | verb | `cumulative_adaptive` (primitive) | methane puff | path against distance, a corner in calm air, bias against noise | new |
+| 3.3 ★ | Yesterday's rain is still in the river: integrals with a memory | adjective | `VolterraOperator` (structure) | river | a fading memory, one number in place of all the past, events that set off events | new |
 
 (int-part-3)=
 ## Part III · How many points?
@@ -336,6 +377,8 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 (int-ch4)=
 ### 4 · Let the error decide
+
+**Level 2 · adverb.** With samples placed where the error is.
 
 **ELI5.** You are painting a fence with a big brush. Most of it is flat, and the big brush is fine. Around the gate there is a lot of fiddly ironwork, so you change to a small brush just there. You know where to change because you paint each bit twice, once quickly and once with care, and look at where the two disagree.
 
@@ -367,14 +410,16 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Put one absorption line 0.1 nm wide into a band of 40 nm and ask for the light that gets through, to one part in a million. The rule says it has converged, with an error of $10^{-14}$, and it never saw the line. None of its first 15 samples landed on it, so the two estimates agreed perfectly.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 4.1 ★ | Two rules, one error estimate: a narrow line, under `jit` | methane line | Gauss and Kronrod, splitting, a fixed buffer, the gradient of the last rule | rework, [theory 8](../theory/08_adaptivity.md) |
-| 4.2 | When is the next plume? An integral that never ends | methane plumes | an endless range, a spike at the end, halving and extrapolating | rework, [theory 10](../theory/10_expectations.md) |
-| 4.3 | What the satellite missed: heavy tails, added up in logs | methane plumes | detection, a heavy tail, adding in logs, the mass you miss | rework, [theory 10](../theory/10_expectations.md) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4.1 ★ | Two rules, one error estimate: a narrow line, under `jit` | adverb | `GaussKronrod` (strategy) | methane line | Gauss and Kronrod, splitting, a fixed buffer, the gradient of the last rule | rework, [theory 8](../theory/08_adaptivity.md) |
+| 4.2 | When is the next plume? An integral that never ends | adjective | `TanhSinh` (strategy) | methane plumes | an endless range, a spike at the end, halving and extrapolating | rework, [theory 10](../theory/10_expectations.md) |
+| 4.3 | What the satellite missed: heavy tails, added up in logs | adverb | `log_integrate` (primitive) | methane plumes | detection, a heavy tail, adding in logs, the mass you miss | rework, [theory 10](../theory/10_expectations.md) |
 
 (int-ch5)=
 ### 5 · Too many dimensions for a grid
+
+**Level 2 · adverb.** With random samples, when a grid can't hold them.
 
 **ELI5.** You want to know how salty a huge pot of soup is. You could divide the pot into little cubes and taste each one, but there are thousands. Instead you stir, take a few spoonfuls at random and average. A hundred spoonfuls tell you a lot, however big the pot is. They also tell you how sure you are, because you can see how much they differ.
 
@@ -404,13 +449,15 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Average $x^2$ over a standard normal, where the answer is 1, with 4,000 draws from a normal that is only 0.3 wide. The estimate is 0.35 with an error bar of 0.04, and the draws claim to be worth 282 good ones. Only $\hat{k} = 0.74$ gives it away.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 5.1 ★ | Random points, better-spread points, and an honest error bar | methane plume | Monte Carlo, Sobol points, random shifts, the standard error | rework, [theory 10](../theory/10_expectations.md) |
-| 5.2 | Draw from the wrong place, then correct: importance weights and when they lie | river floods | proposals, the effective sample size, a heavy tail in the weights | rework, [theory 10](../theory/10_expectations.md) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5.1 ★ | Random points, better-spread points, and an honest error bar | adverb | `qmc` (primitive) | methane plume | Monte Carlo, Sobol points, random shifts, the standard error | rework, [theory 10](../theory/10_expectations.md) |
+| 5.2 | Draw from the wrong place, then correct: importance weights and when they lie | adverb | `importance` (primitive) | river floods | proposals, the effective sample size, a heavy tail in the weights | rework, [theory 10](../theory/10_expectations.md) |
 
 (int-ch6)=
 ### 6 · A belief about the sum
+
+**Level 2 · noun phrase.** A belief about the sum, with its error bar.
 
 **ELI5.** You want to know how deep a lake is on average, and you can only drop the weight a few times because it's getting dark. Lakes don't jump from shallow to deep in one step, so each drop also tells you about the water around it. You guess the rest, and you know which parts you are guessing. The next drop goes where your guess is worst.
 
@@ -440,9 +487,9 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** In radtrax's pilot, the band held thousands of methane lines, all narrower than the gaps between the samples. With evenly spaced samples the 95% interval held the truth in 6% to 18% of 100 atmospheres. Without the lines it held every time.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 6.1 | Each point is expensive: Bayesian quadrature, and when its error bar lies | band of light | a belief about smoothness, weights from a kernel, the next sample, coverage | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6.1 | Each point is expensive: Bayesian quadrature, and when its error bar lies | noun phrase | `bayes_quad` (primitive) | band of light | a belief about smoothness, weights from a kernel, the next sample, coverage | new |
 
 (int-part-4)=
 ## Part IV · An integral at every point
@@ -461,6 +508,8 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 (int-ch7)=
 ### 7 · Integral operators
+
+**Level 2 · noun.** An integral at every point, as one operator.
 
 **ELI5.** Drop a pebble into a pond and you know the rings it makes. Drop ten pebbles and the rings simply add up. So if you know what one pebble does, you know what any handful does. All you need is the list of where the pebbles fell, and how big each one was.
 
@@ -491,11 +540,11 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Blur a picture with a Fourier transform and no padding, and it wraps round like wallpaper. For a bright spot in the third pixel from the right edge and a blur five pixels wide, 30% of its light turns up at the left edge.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 7.1 ★ | Blur: an operator you never write down, and its FFT | satellite image | an average around every pixel, padding, the transpose of a blur | new |
-| 7.2 | One well, then many: Green's functions, and the same trick for plumes | groundwater | one answer and many copies, the cell around the well, the same for leaks | new |
-| 7.3 | The unknown is inside the integral: light between snow and cloud | snow and cloud | unknown on both sides, bounces, a solve in place of a loop | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 7.1 ★ | Blur: an operator you never write down, and its FFT | noun | `convolution` (setup) | satellite image | an average around every pixel, padding, the transpose of a blur | new |
+| 7.2 | One well, then many: Green's functions, and the same trick for plumes | noun | `green_operator` (setup) | groundwater | one answer and many copies, the cell around the well, the same for leaks | new |
+| 7.3 | The unknown is inside the integral: light between snow and cloud | verb | `solve_second_kind` (primitive) | snow and cloud | unknown on both sides, bounces, a solve in place of a loop | new |
 
 (int-part-5)=
 ## Part V · One step at a time
@@ -514,6 +563,8 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 (int-ch8)=
 ### 8 · One step
+
+**Level 2 · verb.** Take one step in time.
 
 **ELI5.** You are steering a boat in the fog with a compass and a watch. You point the boat, go straight for ten minutes, check, and point it again. The river bends while you go straight, so you end up a bit off. A better sailor peeks ahead: go five minutes, see where the current pulls, then come back and set off with that in mind.
 
@@ -545,14 +596,16 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Waves in a lake with a little friction should be gone after a few hours, and for seven hours leapfrog agrees. Without its filter a false wave has been growing underneath. After 17 hours it holds as much energy as the waves you started with, and five hours later it holds fourteen thousand times more.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 8.1 ★ | An ODE is an integral you can't see all of yet: Euler to RK4 | plankton | from a rule to a step, stages, the same weights as chapter 1 | rework, [theory 7](../theory/07_marches.md) |
-| 8.2 ★ | Halve the step, then what? Order, and any scheme from its table | plankton | local and global error, order without the answer, the table of a scheme | rework, [theory 7](../theory/07_marches.md) |
-| 8.3 | Look back instead of ahead: Adams–Bashforth, leapfrog, and their first steps | lake waves | a history, the first steps, the false wave and its filter | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8.1 ★ | An ODE is an integral you can't see all of yet: Euler to RK4 | verb | `rk4_step` (primitive) | plankton | from a rule to a step, stages, the same weights as chapter 1 | rework, [theory 7](../theory/07_marches.md) |
+| 8.2 ★ | Halve the step, then what? Order, and any scheme from its table | adverb | `erk_step` (primitive) | plankton | local and global error, order without the answer, the table of a scheme | rework, [theory 7](../theory/07_marches.md) |
+| 8.3 | Look back instead of ahead: Adams–Bashforth, leapfrog, and their first steps | adverb | `leapfrog_raf_step` (primitive) | lake waves | a history, the first steps, the false wave and its filter | new |
 
 (int-ch9)=
 ### 9 · How big a step?
+
+**Level 2 · adverb.** With a step as long as accuracy and stability allow.
 
 **ELI5.** Push a child on a swing, gently and in time, and all is well. Push too hard and too late each time, and the swing goes wilder and wilder. Nothing is wrong with the swing. Your pushes come too far apart for how fast it moves.
 
@@ -582,13 +635,15 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Run the plankton with an absolute tolerance of $10^{-6}$, once in mmol per cubic metre and once in mol per litre. The first run is off by at most 0.35 at a peak of 7.9. In the second the numbers themselves are about as small as the tolerance, so the controller sees hardly any error, the steps grow, and the answer reaches $-10^{81}$. plumax had the [same bug](https://github.com/jejjohnson/plumax/pull/406) with a small plume in kg m⁻³.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 9.1 ★ | The step that blows up: stability, wiggles and the CFL limit | ocean column | growth per step, thin layers, the longest safe step | rework, [theory 7](../theory/07_marches.md) |
-| 9.2 ★ | Let the error choose the step: tolerances, controllers, and units that fool them | plankton | two schemes in one, accept or reject, tolerances with units | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 9.1 ★ | The step that blows up: stability, wiggles and the CFL limit | adjective | `stable_step` (primitive) | ocean column | growth per step, thin layers, the longest safe step | rework, [theory 7](../theory/07_marches.md) |
+| 9.2 ★ | Let the error choose the step: tolerances, controllers, and units that fool them | adverb | `diffrax.PIDController` (strategy) | plankton | two schemes in one, accept or reject, tolerances with units | new |
 
 (int-ch10)=
 ### 10 · Diffrax: small parts that snap together
+
+**Level 2 · mixed.** One solve, taken apart: what moves, how, how far, and what you keep.
 
 **ELI5.** A toy train set has an engine, some track, a signal box and a few wagons. You can swap the engine and keep the track. You can add a wagon that takes a photo every minute. Once you know what each piece does, you stop buying complete sets and build your own.
 
@@ -620,12 +675,12 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Force a melting snowpack with a temperature every six hours, joined by straight lines, and step it with RK4. With 320 steps that land on the samples, the error is $3 \times 10^{-11}$. With 323 steps that don't, it is $6 \times 10^{-5}$, two million times larger for a slightly shorter step.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 10.1 ★ | One solve, five parts: term, solver, controller, saving, adjoint | plankton | swap one part at a time, saving, what a solve returns | new |
-| 10.2 ★ | What the solver remembers: its state, and the loop written by hand | lake waves | solver state, stepping by hand, stop and carry on, a run in legs | new |
-| 10.3 | Daily weather into an ODE: samples that cost you an order, and stopping when the snow is gone | snowmelt | drawing a curve through samples, landing on them, the day the snow is gone | rework, [theory 7](../theory/07_marches.md) |
-| 10.4 | Write your own solver, and test it | plankton | `init` and `step`, an error estimate, an order test | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10.1 ★ | One solve, five parts: term, solver, controller, saving, adjoint | mixed | `diffrax.diffeqsolve` (algorithm) | plankton | swap one part at a time, saving, what a solve returns | new |
+| 10.2 ★ | What the solver remembers: its state, and the loop written by hand | noun | — | lake waves | solver state, stepping by hand, stop and carry on, a run in legs | new |
+| 10.3 | Daily weather into an ODE: samples that cost you an order, and stopping when the snow is gone | noun | `SampledPath` (structure) | snowmelt | drawing a curve through samples, landing on them, the day the snow is gone | rework, [theory 7](../theory/07_marches.md) |
+| 10.4 | Write your own solver, and test it | adverb | — | plankton | `init` and `step`, an error estimate, an order test | new |
 
 (int-part-6)=
 ## Part VI · Fast and slow
@@ -644,6 +699,8 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 (int-ch11)=
 ### 11 · Stiff problems
+
+**Level 2 · adjective.** Stiff: fast and slow at once.
 
 **ELI5.** You are walking a very lively dog along a very long road. The dog runs left and right the whole time, and if you follow its every move you will never get home. Hold the lead firmly and the dog stays near you, whatever it does. Now you can walk at your own pace.
 
@@ -674,15 +731,17 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Three carbon pools turn over in an hour, a month and twenty years, and you want ten years of them. An adaptive explicit solver takes 31,778 steps, almost all of them for a pool that stopped changing on the first day. An implicit one takes 18, and the two agree to three digits or better.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 11.1 ★ | A thousand tiny steps for nothing: what stiff means, and implicit steps | carbon pools | decay that has already happened, Newton inside a step, counting steps | new |
-| 11.2 ★ | Explicit where you can, implicit where you must: IMEX, matrix-free | ocean column | two terms, GMRES, products with the Jacobian | new |
-| 11.3 | Solve the linear part exactly: a closed form inside the step | lake waves | a closed-form solve, no iteration, waves that stay the right size | new ⚒ |
-| 11.4 | Fast waves, slow currents: small steps inside a big one | lake waves | averaging the fast part, how many small steps, keeping the volume | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11.1 ★ | A thousand tiny steps for nothing: what stiff means, and implicit steps | adverb | `diffrax.Kvaerno5` (strategy) | carbon pools | decay that has already happened, Newton inside a step, counting steps | new |
+| 11.2 ★ | Explicit where you can, implicit where you must: IMEX, matrix-free | adverb | `imex_solver` (setup) | ocean column | two terms, GMRES, products with the Jacobian | new |
+| 11.3 | Solve the linear part exactly: a closed form inside the step | adverb | — | lake waves | a closed-form solve, no iteration, waves that stay the right size | new ⚒ |
+| 11.4 | Fast waves, slow currents: small steps inside a big one | adverb | `split_explicit_step` (primitive) | lake waves | averaging the fast part, how many small steps, keeping the volume | new |
 
 (int-ch12)=
 ### 12 · Go with the flow
+
+**Level 2 · adverb.** By following the flow.
 
 **ELI5.** A leaf floats past you on a stream, and you wonder where it was a minute ago. You could watch every metre of the stream for a minute. Or you could walk a minute's worth of current back upstream and look at the leaves there. Whatever you find is what will float past you next.
 
@@ -711,14 +770,16 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Carry a puff of ash a little more than half way round a ring of 128 cells, and read between the cells with straight lines. In 10 long steps the puff keeps 97% of its peak. In 800 short steps it keeps 62%, because every step blurs it once more.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 12.1 ★ | Ask where the air came from: semi-Lagrangian steps | ash cloud | departure points, reading between cells, long steps | rework, [theory 7](../theory/07_marches.md) |
-| 12.2 | Follow the buoys, even over the pole: steps on a curved surface | drifting buoys | unit vectors, particles in a batch, running backwards in time | new |
-| 12.3 | Round the pole, with waves and forcing | ash cloud | paths on a sphere, waves along the path, forcing halfway | new ⚒ |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12.1 ★ | Ask where the air came from: semi-Lagrangian steps | adverb | `semi_lagrangian_step` (primitive) | ash cloud | departure points, reading between cells, long steps | rework, [theory 7](../theory/07_marches.md) |
+| 12.2 | Follow the buoys, even over the pole: steps on a curved surface | adverb | `erk_step` (primitive) | drifting buoys | unit vectors, particles in a batch, running backwards in time | new |
+| 12.3 | Round the pole, with waves and forcing | adverb | — | ash cloud | paths on a sphere, waves along the path, forcing halfway | new ⚒ |
 
 (int-ch13)=
 ### 13 · Keep what nature keeps
+
+**Level 2 · adjective.** Bounded, conservative, energy-keeping: what the step must keep.
 
 **ELI5.** You pour water between three buckets. However clumsy you are, there is no such thing as minus one litre, and no water appears from nowhere. A computer doesn't know that. It will happily write down minus one litre, and if you tell it to call that zero, it has just invented a litre.
 
@@ -749,12 +810,12 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Move carbon through three pools with Euler steps that are too long, and set every negative amount to zero. After ten steps there is more than twice as much carbon as you started with.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 13.1 ★ | No new highs, no new lows: steps that keep a sharp edge clean | ash cloud | averages of Euler steps, limiters, how long the step may be | new |
-| 13.2 | Never below zero, never lose a gram: positive, conservative steps | carbon pools | who gives and who receives, a small solve, why clipping adds mass | new ⚒ |
-| 13.3 | A million years without drifting off: energy and symplectic steps | comet | a kick and a drift, energy that wobbles, RK4 over a long time | new |
-| 13.4 | A quiet start: filter out the waves you didn't ask for | lake waves | backwards and forwards, a low-pass filter, the waves that stay away | new ⚒ |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 13.1 ★ | No new highs, no new lows: steps that keep a sharp edge clean | adjective | `RK3SSP` (strategy) | ash cloud | averages of Euler steps, limiters, how long the step may be | new |
+| 13.2 | Never below zero, never lose a gram: positive, conservative steps | adjective | — | carbon pools | who gives and who receives, a small solve, why clipping adds mass | new ⚒ |
+| 13.3 | A million years without drifting off: energy and symplectic steps | adjective | `diffrax.SemiImplicitEuler` (strategy) | comet | a kick and a drift, energy that wobbles, RK4 over a long time | new |
+| 13.4 | A quiet start: filter out the waves you didn't ask for | verb | — | lake waves | backwards and forwards, a low-pass filter, the waves that stay away | new ⚒ |
 
 (int-part-7)=
 ## Part VII · Run it backwards
@@ -773,6 +834,8 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 (int-ch14)=
 ### 14 · Gradients through time
+
+**Level 2 · verb.** Differentiate the run.
 
 **ELI5.** The soup is too salty, and you want to know who is to blame. You could cook it again ten times and leave out one cook each time. Or you could start from the bowl and go back through the recipe, asking at every step how much of the saltiness came from here. One trip back and everyone has their share of the blame. You do need to remember what was in the pot at each step.
 
@@ -805,13 +868,13 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Let heat mix down through ten layers of sea for a month, with mixing that weakens where the temperature changes fast. `BacksolveAdjoint` runs the mixing backwards to recover the past, and heat can't be unmixed. Its gradient is 52% wrong with ten layers and 84% wrong with twenty, at a tolerance of $10^{-6}$, and nothing warns you.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 14.1 ★ | The gradient of a sum is its weights, and of a running sum a sum from the other end | column of air | weights as a gradient, a reversed scan, a check by hand | rework, [theory 9](../theory/09_adjoints.md) |
-| 14.2 ★ | The backward march: differentiate the steps, or step the derivative? | plankton | two orders of the same idea, what each one stores, heat that can't be unmixed | rework, [theory 9](../theory/09_adjoints.md) |
-| 14.3 ★ | Ten thousand steps won't fit in memory: checkpoints, truncation, reversible steps | lake waves | counting stored states, the square root rule, cutting the past on purpose | rework, [theory 9](../theory/09_adjoints.md) |
-| 14.4 | Through an implicit step, without the matrix | ocean column | one transposed solve, memory against grid size | new ⚒ |
-| 14.5 | Learn the term you left out: a small network inside the ODE | plankton | known physics plus a network, training through the solver, what it learned | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 14.1 ★ | The gradient of a sum is its weights, and of a running sum a sum from the other end | verb | `integrate` (primitive) | column of air | weights as a gradient, a reversed scan, a check by hand | rework, [theory 9](../theory/09_adjoints.md) |
+| 14.2 ★ | The backward march: differentiate the steps, or step the derivative? | adverb | `diffrax.BacksolveAdjoint` (strategy) | plankton | two orders of the same idea, what each one stores, heat that can't be unmixed | rework, [theory 9](../theory/09_adjoints.md) |
+| 14.3 ★ | Ten thousand steps won't fit in memory: checkpoints, truncation, reversible steps | adverb | `Checkpointed` (strategy) | lake waves | counting stored states, the square root rule, cutting the past on purpose | rework, [theory 9](../theory/09_adjoints.md) |
+| 14.4 | Through an implicit step, without the matrix | adverb | — | ocean column | one transposed solve, memory against grid size | new ⚒ |
+| 14.5 | Learn the term you left out: a small network inside the ODE | verb | `diffrax.diffeqsolve` (algorithm) | plankton | known physics plus a network, training through the solver, what it learned | new |
 
 (int-part-8)=
 ## Part VIII · Not quite sure
@@ -830,6 +893,8 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 (int-ch15)=
 ### 15 · Random pushes
+
+**Level 2 · noun.** A random push added to the equation.
 
 **ELI5.** Someone leaves a pub and walks home, a little unsteadily. You can't say where they will be in ten minutes. You can say how far from the pub they will typically be. If a hundred people leave at once, the cloud of people is something you can predict very well.
 
@@ -860,13 +925,15 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Start with ash spread evenly through a kilometre of air that mixes most in the middle, and let it walk for six hours without the extra drift. The lowest and the highest 50 m end up with five times their share. With the drift every layer stays within 4% of where it began.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 15.1 ★ | Weather shakes the sea: Brownian motion, SDEs, and two kinds of right | sea temperature | steps of random size, the right path or the right averages, slow swings from fast weather | new |
-| 15.2 | One particle or the whole cloud: from paths to a density, and the drift you forgot | ash cloud | a histogram against an equation, the well-mixed test, shared noise | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15.1 ★ | Weather shakes the sea: Brownian motion, SDEs, and two kinds of right | noun | `diffrax.VirtualBrownianTree` (structure) | sea temperature | steps of random size, the right path or the right averages, slow swings from fast weather | new |
+| 15.2 | One particle or the whole cloud: from paths to a density, and the drift you forgot | noun | — | ash cloud | a histogram against an equation, the well-mixed test, shared noise | new |
 
 (int-ch16)=
 ### 16 · A belief about the solution
+
+**Level 2 · noun phrase.** A belief about the solution, step by step.
 
 **ELI5.** You ask a friend to guess the next number in a list, and they say "about twelve, give or take one". That last part is worth a lot. If the true answer is thirty, though, it isn't their arithmetic that was off. They were guessing from the wrong list.
 
@@ -894,9 +961,9 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** For the plankton the solver does well: after the first day of the run, its error never exceeds about two of its own standard deviations. Now make the growth rate 5% wrong. The answer moves by 1 mmol m⁻³, which is about 700 of those standard deviations, and the error bar is as narrow as before.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 16.1 | An ODE solver with error bars, and what a filter does with them | plankton | smoothness as a prior, the equation as data, adding two kinds of doubt | rework, [theory 7](../theory/07_marches.md) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16.1 | An ODE solver with error bars, and what a filter does with them | noun phrase | `ODEFilter` (strategy) | plankton | smoothness as a prior, the equation as data, adding two kinds of doubt | rework, [theory 7](../theory/07_marches.md) |
 
 (int-part-9)=
 ## Part IX · Put it to work
@@ -914,6 +981,8 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 (int-ch17)=
 ### 17 · Atmosphere
+
+**Level 1 · sentence.** From a methane spectrum to an emission rate, with its error bar.
 
 **ELI5.** A pipe is leaking gas that nobody can see. A satellite passes over and notices that the sunlight is a little dimmer in one colour. From that faint shadow you have to say how many kilograms leak out every hour. And you have to say how sure you are, because someone is going to send a repair crew.
 
@@ -942,12 +1011,14 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** The leak is 1,080 kg h⁻¹. Adding up the mass in the visible plume gives 857 kg h⁻¹, a fifth too low, because the faint edges fall below the noise and are never counted. The average of many lines across the plume gives 1,075.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 17.1 | From a spectrum to an emission rate, and how sure we are | methane plume | every module once, two estimates of one leak, the wind and the noise | rework, [theory 13](../theory/13_methane_example.md) |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 17.1 | From a spectrum to an emission rate, and how sure we are | sentence | `run` (algorithm) | methane plume | every module once, two estimates of one leak, the wind and the noise | rework, [theory 13](../theory/13_methane_example.md) |
 
 (int-ch18)=
 ### 18 · Ocean
+
+**Level 1 · sentence.** A year in the upper ocean, and which forcing mattered.
 
 **ELI5.** In spring the sun warms the top of the sea, and in autumn the wind stirs it all up again. At the end of the year the water is a little warmer than at the start. Was it the sunny week in June, the calm in August, or the storm that never came? You can't run the year again without June, but your computer can do something better.
 
@@ -976,12 +1047,14 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Still to be measured.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 18.1 | A year in the upper ocean, and which forcing mattered | ocean column | a year of forcing, a closed heat budget, a ranking of days | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 18.1 | A year in the upper ocean, and which forcing mattered | sentence | `imex_solver` (setup) | ocean column | a year of forcing, a closed heat budget, a ranking of days | new |
 
 (int-ch19)=
 ### 19 · Land
+
+**Level 1 · sentence.** From rain and snow to a river, tuned on its gauge.
 
 **ELI5.** It snowed all winter, and in April the river is suddenly full. The rain that falls today is in the river tomorrow. The snow that fell in January has been waiting. You have a thermometer, a rain gauge and a measurement of the river, and you want to know what next week looks like.
 
@@ -1010,9 +1083,9 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 
 **Where it breaks.** Still to be measured.
 
-| # | Tutorial | Runs on | Key concepts | Status |
-| --- | --- | --- | --- | --- |
-| 19.1 | From rain and snow to a river, tuned on its gauge | river | waiting snow, a draining store, training years and test years | new |
+| # | Tutorial | Role | You call | Runs on | Key concepts | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| 19.1 | From rain and snow to a river, tuned on its gauge | sentence | `SampledPath` (structure) | river | waiting snow, a draining store, training years and test years | new |
 
 (int-left-out)=
 ## What this page leaves out
