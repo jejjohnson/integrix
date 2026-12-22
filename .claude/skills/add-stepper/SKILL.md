@@ -5,7 +5,7 @@ description: Add a time stepper to integrix.march — a diffrax solver subclass 
 
 # Add a stepper
 
-Read "The contracts", "JAX and Equinox" and "Boundaries" in `AGENTS.md` first; this is the step-by-step. Then read the live issue (`gh issue view <N>`) and design decision 8 ([#18](https://github.com/jejjohnson/integrix/issues/18)).
+Read "The contracts" and "JAX and Equinox" in `.claude/rules/code.md` and "Boundaries" in `AGENTS.md` first; this is the step-by-step. Then read the live issue (`gh issue view <N>`) and design decision 8 ([#18](https://github.com/jejjohnson/integrix/issues/18)).
 
 ## 1. Make sure it does not exist yet
 
@@ -44,7 +44,7 @@ In `tests/march/test_<family>.py`, with x64 on, using `tests/_harness.py`:
 - **Stability:** one step size inside the stated limit stays bounded and one outside grows, on the linear test problem.
 - **Transforms and gradients:** `assert_traces` for `jit` and `vmap`; `assert_grad_matches_fd` through a short march.
 - **Edges:** a pytree state, float32 state keeps float32, each invalid configuration raises `ValidationError`.
-- **Tiers** ("Test tiers" in `AGENTS.md`): sweeps (orders, hypothesis, long rollouts, stiff solves) are `@pytest.mark.slow`, a ported parity suite is `integration`, and everything else stays in the unit tier, which alone must still clear the coverage gate.
+- **Tiers** ("Test tiers" in `.claude/rules/tests.md`): sweeps (orders, hypothesis, long rollouts, stiff solves) are `@pytest.mark.slow`, a ported parity suite is `integration`, and everything else stays in the unit tier, which alone must still clear the coverage gate.
 
 ## 6. Verify
 

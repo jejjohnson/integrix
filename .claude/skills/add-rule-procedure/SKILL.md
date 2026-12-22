@@ -5,11 +5,11 @@ description: Add a procedure that sums, scans, adapts or takes an expectation wi
 
 # Add a rule procedure
 
-Read "The contracts", "JAX and Equinox" and "Boundaries" in `AGENTS.md` first; this is the step-by-step. Then read the live issue (`gh issue view <N>`): it names the reference, the tolerance and the gate, and it is newer than the design page.
+Read "The contracts" and "JAX and Equinox" in `.claude/rules/code.md` and "Boundaries" in `AGENTS.md` first; this is the step-by-step. Then read the live issue (`gh issue view <N>`): it names the reference, the tolerance and the gate, and it is newer than the design page.
 
 ## 1. Make sure it does not exist yet
 
-- Search `docs/api/capabilities.md` (integrix and the upstream sections for JAX, Equinox, diffrax, lineax, optimistix, functax and gaussx) and the "Reuse before you write" table in `AGENTS.md`.
+- Search `docs/api/capabilities.md` (integrix and the upstream sections for JAX, Equinox, diffrax, lineax, optimistix, functax and gaussx) and the "Reuse before you write" table in `.claude/rules/code.md`.
 - Nodes and weights are functax's (decision 3): a procedure takes a rule as an argument and reads its `nodes` and `weights`; it never builds trapezoid, Simpson or Gauss weights itself. A Gaussian expectation with a closed rule is gaussx's.
 
 ## 2. Pick its home
@@ -50,7 +50,7 @@ In `tests/<area>/test_<name>.py`, with x64 on (from `tests/conftest.py`), using 
 - **Transforms:** `assert_traces` (eager, `jit` and `vmap` agree with a Python loop).
 - **Estimators:** `assert_within_stderr`, never a tolerance tuned on one draw.
 - **Edges:** a single node, several axes, a descending axis, float32 input keeps float32, each invalid argument raises `ValidationError` (`match=` on the argument name).
-- **Tiers** ("Test tiers" in `AGENTS.md`): sweeps (orders, hypothesis, long rollouts, stiff solves) are `@pytest.mark.slow`, a ported parity suite is `integration`, and everything else stays in the unit tier, which alone must still clear the coverage gate.
+- **Tiers** ("Test tiers" in `.claude/rules/tests.md`): sweeps (orders, hypothesis, long rollouts, stiff solves) are `@pytest.mark.slow`, a ported parity suite is `integration`, and everything else stays in the unit tier, which alone must still clear the coverage gate.
 
 ## 6. Verify
 
