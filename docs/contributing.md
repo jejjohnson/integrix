@@ -206,7 +206,7 @@ Every rule, scan, stepper and estimator is checked the same way, with the helper
 
 The reference problems are $y' = \lambda y$ with $y(T) = y_0 e^{\lambda T}$ for steppers, $\int_0^\pi \sin x \mathrm{d}x = 2$, and $\int_0^1 e^x \mathrm{d}x = e - 1$ for the trapezoid's $O(h^2)$ convergence. A test whose reference is itself approximate states its own tolerance with a comment saying where it comes from. The helpers refuse to run without `jax_enable_x64`, which `tests/conftest.py` turns on for the suite.
 
-The reference libraries (SciPy, quadax) are in the `test` dependency group only, never in the runtime dependencies. A sweep that takes over 5 s is marked `@pytest.mark.slow`; for a parametrised sweep, mark only the expensive cases with `pytest.param(..., marks=pytest.mark.slow)`. A suite ported from another library is the integration tier (`pytestmark = pytest.mark.integration`). Every PR runs the unit tier; the slow and integration tiers run on `main`, weekly, and on a PR labelled `ci:full` ("Test tiers" in `AGENTS.md`).
+The reference libraries (SciPy, quadax) are in the `test` dependency group only, never in the runtime dependencies. A sweep that takes over 5 s is marked `@pytest.mark.slow`; for a parametrised sweep, mark only the expensive cases with `pytest.param(..., marks=pytest.mark.slow)`. A suite ported from another library is the integration tier (`pytestmark = pytest.mark.integration`). Every PR runs the unit tier; the slow and integration tiers run on `main`, weekly, and on a PR labelled `ci:full` ("Test tiers" in `.claude/rules/tests.md`).
 
 ## Pre-commit checklist
 
