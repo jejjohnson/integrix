@@ -129,13 +129,21 @@ def stable_step(
     *,
     speed: Sequence[float | complex] | ArrayLike = (),
     diffusivity: Sequence[float] | ArrayLike = (),
+    hyperdiffusivity: float | ArrayLike = 0.0,
     cfl: float | ArrayLike = 1.0,
 ) -> Float[Array, ""]:
     """The largest stable forward-Euler step for advection and diffusion together.
 
-    h_max = CFL / (∑ᵢ |uᵢ| / Δxᵢ + 2 ∑ᵢ Kᵢ / Δxᵢ²). Advection and diffusion
-    act in the same explicit step, so their rates add; taking the smaller of
-    two separate bounds would allow up to twice this step.
+        h_max = CFL / (∑ᵢ |uᵢ| / Δxᵢ + 2 ∑ᵢ Kᵢ / Δxᵢ² + 8 K₄ (∑ᵢ 1 / Δxᵢ²)²)
+
+    Advection, diffusion and biharmonic diffusion −K₄∇⁴ act in the same
+    explicit step, so their rates add; taking the smallest of three separate
+    bounds would allow up to three times this step.
+
+    The biharmonic rate is half the largest eigenvalue of K₄∇⁴ on the grid,
+    K₄ (∑ᵢ 4 / Δxᵢ²)², reached by the two-grid wave. Alone it gives
+    Δx⁴ / (8 K₄) in one dimension and Δx⁴ / (32 K₄) on a square grid in two,
+    so it binds first when a grid is refined.
 
     This is a first-order, forward-Euler estimate that catches a step orders
     of magnitude too large. It is not a stability certificate for a
@@ -148,6 +156,8 @@ def stable_step(
             or empty for no advection.
         diffusivity: The largest diffusivity Kᵢ along each axis, or empty for
             no diffusion.
+        hyperdiffusivity: The largest biharmonic diffusivity K₄, one number
+            for every axis, in m⁴ s⁻¹ for a spacing in metres.
         cfl: The safety factor on the bound.
 
     Returns:
@@ -155,9 +165,11 @@ def stable_step(
 
     Raises:
         ValidationError: If ``speed`` or ``diffusivity`` is neither empty nor
-            one value per axis, or, for Python or NumPy inputs, if a spacing
-            or ``cfl`` is not finite and positive, or a speed or diffusivity
-            is not finite or a diffusivity is negative. JAX-array inputs are
+            one value per axis, if ``hyperdiffusivity`` or ``cfl`` is not a
+            scalar, or, for Python or NumPy inputs, if a spacing or ``cfl``
+            is not finite and positive, or a speed, diffusivity or
+            hyperdiffusivity is not finite, or one of the diffusivities is
+            negative. JAX-array inputs are
             checked with `equinox.error_if`, so the same checks hold under
             `jax.jit`.
 
@@ -172,17 +184,24 @@ def stable_step(
         >>> bool(stable_step((1.0,), speed=(1.0,), diffusivity=(0.5,)) == 0.5)
         True
 
+        Biharmonic friction of 10¹⁰ m⁴ s⁻¹ on a 10 km grid, Δx⁴ / (32 K₄):
+
+        >>> bound = stable_step((1e4, 1e4), hyperdiffusivity=1e10)
+        >>> bool(jnp.allclose(bound, 31_250.0))
+        True
+
         Nothing moves or diffuses:
 
         >>> bool(jnp.isinf(stable_step((1.0, 1.0))))
         True
     """
     # the dtype comes from the JAX arguments; host values are cast to it
-    dtype = _working_dtype(spacing, speed, diffusivity, cfl)
+    dtype = _working_dtype(spacing, speed, diffusivity, hyperdiffusivity, cfl)
     spacings = _as_vector(spacing, "spacing", dtype)
     # a speed's sign (or phase) is ignored: |uᵢ|
     speeds = _as_vector(speed, "speed", dtype, magnitude=True)
     diffusivities = _as_vector(diffusivity, "diffusivity", dtype)
+    biharmonic = _as_vector(hyperdiffusivity, "hyperdiffusivity", dtype, scalar=True)
     cfl_value = _as_vector(cfl, "cfl", dtype, scalar=True)
     n_axes = spacings.shape[0]
     for name, values in (("speed", speeds), ("diffusivity", diffusivities)):
@@ -198,6 +217,7 @@ def stable_step(
         _check(cfl, cfl_value, "cfl", positive=True),
         _check(speed, speeds, "|speed|", positive=False),
         _check(diffusivity, diffusivities, "diffusivity", positive=False),
+        _check(hyperdiffusivity, biharmonic, "hyperdiffusivity", positive=False),
     ]
 
     zero = jnp.zeros((), dtype=dtype)
@@ -209,7 +229,12 @@ def stable_step(
     diffusive_rate = zero
     if diffusivities.shape[0]:
         diffusive_rate = 2.0 * jnp.sum(diffusivities / spacings**2)
-    total_rate = advective_rate + diffusive_rate
+    # ∑ᵢ 1 / Δxᵢ²
+    inverse_square_sum = jnp.sum(1.0 / spacings**2)
+    # 8 K₄ (∑ᵢ 1 / Δxᵢ²)², with K₄ multiplied in first: the square alone can
+    # overflow in float32, and 0 · ∞ would lose the other rates
+    biharmonic_rate = 8.0 * biharmonic[0] * inverse_square_sum * inverse_square_sum
+    total_rate = advective_rate + diffusive_rate + biharmonic_rate
     # h_max = CFL / rate, inf for a zero rate; the untaken branch divides by one
     moving = total_rate > 0.0
     safe_rate = jnp.where(moving, total_rate, 1.0)

@@ -17,7 +17,7 @@ All of them live in `integrix.march`.
 | `imex_stepsize_controller(*, rtol=1e-4, atol=1e-6, step_ts=None)` | An adaptive `diffrax.PIDController` for an IMEX solve, stepping exactly to the times `step_ts` when they are given. |
 | `count_steps(span, step)` | K = ⌈T/Δt⌉ on the host, with a quotient within 10⁻⁹ K of a whole number taken as it, so 2.1 s in 0.15 s is 14 steps; 0 for T = 0. |
 | `step_lengths(span, step)` | The K step lengths in float64: Δt, and T − (K − 1) Δt for the last. |
-| `stable_step(spacing, *, speed=(), diffusivity=(), cfl=1.0)` | The largest stable forward-Euler step for advection and diffusion together: CFL / (∑ᵢ \|uᵢ\| / Δxᵢ + 2 ∑ᵢ Kᵢ / Δxᵢ²). |
+| `stable_step(spacing, *, speed=(), diffusivity=(), hyperdiffusivity=0.0, cfl=1.0)` | The largest stable forward-Euler step for advection, diffusion and biharmonic diffusion together: CFL / (∑ᵢ \|uᵢ\| / Δxᵢ + 2 ∑ᵢ Kᵢ / Δxᵢ² + 8 K₄ (∑ᵢ 1 / Δxᵢ²)²). |
 
 ## Use it
 
@@ -83,6 +83,6 @@ assert step_lengths(12.0, 5.0).tolist() == [5.0, 5.0, 2.0]
 - Order the `MultiTerm` as (explicit, implicit).
 - `count_steps` and `step_lengths` take the span T, not two times: count times from an epoch near the run, because the difference of two Unix-epoch times has already rounded.
 - Give `imex_ssp2_step` the solve the structure allows, such as a tridiagonal solve along columns for vertical diffusion, instead of a general Newton iteration.
-- `stable_step` adds the advective and diffusive rates. Taking the smaller of two separate bounds would allow up to twice the step.
+- `stable_step` adds the advective, diffusive and biharmonic rates. Taking the smallest of three separate bounds would allow up to three times the step.
 - `stable_step` is a forward-Euler estimate that catches a step orders of magnitude too large. It is not a stability certificate for a high-order reconstruction or a Runge–Kutta scheme.
 - `stable_step` validates Python and NumPy inputs when called and JAX arrays with `equinox.error_if`, so the checks hold under `jax.jit`.
