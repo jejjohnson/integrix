@@ -64,10 +64,18 @@ project:
           children:
             - file: theory/notation.md
             - file: theory/references.md
-    - title: Tutorials and examples
+    # Follows the parts, chapters and numbers of `notebooks/tutorials.md`. A new page goes
+    # under its chapter there; a chapter without a page yet is only on that page.
+    - title: "Tutorials: Add it up"
       children:
         - file: notebooks/tutorials.md
-        - file: notebooks/theory_convergence.ipynb
+          title: "Contents: the whole plan"
+        - title: I · One sum
+          children:
+            - title: "1 · A weighted sum"
+              children:
+                - file: notebooks/theory_convergence.ipynb
+                  title: "1.3 Global and local convergence"
     - title: Project
       children:
         - file: contributing.md

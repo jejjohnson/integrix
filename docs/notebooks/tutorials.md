@@ -1118,6 +1118,8 @@ Everything else on the page can be written with the code we have.
 (int-written)=
 ## Where the written pages go
 
+The sidebar follows these contents: every notebook sits under the part and chapter it covers, with the number of its row, and a chapter without a notebook yet is only listed here. The guides and the mathematical reference keep their own sections.
+
 The chapters of the mathematical reference stay where they are, because they hold the derivations. The series takes over their examples, and those of the guides.
 
 | Written page | Goes into |

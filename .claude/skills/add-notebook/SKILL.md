@@ -38,6 +38,6 @@ The full standard is `.github/instructions/docs-examples.instructions.md`; read 
 
 ## 4. Wire it in and verify
 
-- Add `- file: notebooks/<name>.ipynb` under the right section of the `toc` in `docs/myst.yml` (the examples sit under `Examples`).
+- Add `- file: notebooks/<name>.ipynb` to the `toc` in `docs/myst.yml` under the part and chapter it covers in `docs/notebooks/tutorials.md`, with the row's number and a short name as `title:`.
 - `uv run --group lint ruff format docs/notebooks/` and `uv run --group lint ruff check .`
 - `uv run poe docs-check` (strict validation of both halves) and `uv run poe docs` (builds, assembles and checks every internal link) both need the mystmd CLI (`npm install -g mystmd`); if the theme download is blocked, see `docs/README.md`. Without mystmd, run `uv run poe docs-api` and say in the PR that the prose half was not checked.
