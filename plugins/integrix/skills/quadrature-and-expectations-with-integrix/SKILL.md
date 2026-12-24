@@ -111,6 +111,7 @@ Open the one the task needs; do not read them all.
 | ① primitive | [Integral operators](shelf/integral-operators.md) | a kernel summed against a rule at any target points without forming the kernel matrix, its transpose and L² adjoint, a lineax view, the FFT form on a regular grid, and causal (Volterra) operators with memory | 4 |
 | ② strategy | [Integral equations of the second kind](shelf/integral-equations.md) | a Fredholm equation of the second kind solved by the quadrature method on a rule, its Nyström interpolant, and gradients through the solve | 2 |
 | ① primitive | [Green's functions](shelf/greens-functions.md) | the free-space Green's functions of the Poisson, screened-Poisson and heat equations as kernels, their averages over a cell, and the Green's operator that applies one to a field of sources | 4 |
+| ① primitive | [Special functions](shelf/special-functions.md) | (eˣ − 1)/x = ∫₀¹ e^{xs} ds without the cancellation near x = 0, with its limits and a finite gradient | 1 |
 | ② strategy | [Bayesian quadrature](shelf/bayesian-quadrature.md) | an integral from a few expensive evaluations with a posterior standard deviation, and the worst-case error of any rule against a measure | 2 |
 | setup | [Errors, the version and what to install](shelf/errors-and-installs.md) | the three exceptions, which checks still run under jit, the version string and the packages integrix brings with it | 7 |
 <!-- shelf:end -->

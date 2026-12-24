@@ -9,6 +9,7 @@ import jax
 import jax.numpy as jnp
 from jaxtyping import Array, ArrayLike, Bool, Float
 
+from integrix._src.special._exprel import exprel
 from integrix.exceptions import ValidationError
 
 
@@ -233,9 +234,7 @@ def _generalized_pareto_quantile(
     log_exceedance = jnp.log1p(-levels)
     # a = −k log(1 − p)
     exponent = -shape * log_exceedance
-    small = jnp.abs(exponent) < 1e-8
-    safe = jnp.where(small, 1.0, exponent)
     # (eᵃ − 1)/a, 1 at a = 0
-    ratio = jnp.where(small, 1.0 + 0.5 * exponent, jnp.expm1(safe) / safe)
+    ratio = exprel(exponent)
     # F⁻¹(p) = −σ log(1 − p) (eᵃ − 1)/a
     return -scale * log_exceedance * ratio

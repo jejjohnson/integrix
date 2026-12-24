@@ -16,6 +16,7 @@
 "integrix.adjoint" = "src/integrix/adjoint.py"
 "integrix.operator" = "src/integrix/operator.py"
 "integrix.green" = "src/integrix/green.py"
+"integrix.special" = "src/integrix/special.py"
 
 [skills.quadrature-and-expectations-with-integrix]
 builds_on_units = []
@@ -130,6 +131,15 @@ names = [
     "integrix.green.HeatGreen", "integrix.green.PoissonGreen",
     "integrix.green.ScreenedPoissonGreen", "integrix.green.green_operator",
 ]
+
+[[entries]]
+file = "special-functions"
+title = "Special functions"
+role = "primitive"
+unit = "integrals"
+skill = "quadrature-and-expectations-with-integrix"
+covers = "(eˣ − 1)/x = ∫₀¹ e^{xs} ds without the cancellation near x = 0, with its limits and a finite gradient"
+names = ["integrix.special.exprel"]
 
 [[entries]]
 file = "bayesian-quadrature"

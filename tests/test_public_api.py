@@ -27,6 +27,7 @@ SUBMODULES = [
     "operator",
     "rule",
     "scan",
+    "special",
 ]
 
 # Packages: the public area modules that are packages, and the private tree.

@@ -15,7 +15,7 @@ Open this when a call raises, when you write an `except` clause around integrix,
 | `integrix.exceptions.ConvergenceError`, `integrix.exceptions.IntegrixError`, `integrix.exceptions.ValidationError` | The same three classes at the module that defines them. |
 | `integrix.__version__` | The version string, `major.minor.patch`. |
 
-The top level holds only these names. Everything else is reached through its area module: `integrix.rule`, `integrix.scan`, `integrix.adapt`, `integrix.expect`, `integrix.march`, `integrix.adjoint`, `integrix.operator`, `integrix.green`.
+The top level holds only these names. Everything else is reached through its area module: `integrix.rule`, `integrix.scan`, `integrix.adapt`, `integrix.expect`, `integrix.march`, `integrix.adjoint`, `integrix.operator`, `integrix.green`, `integrix.special`.
 
 ## Use it
 
