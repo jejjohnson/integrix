@@ -102,6 +102,68 @@ class TestStableStepTraces:
             stable_step(np.ones((2, 2)))
 
 
+class TestStableStepBiharmonic:
+    def test_closed_forms_on_a_line_and_a_square(self) -> None:
+        # Δ⁴/(8 K₄) and Δ⁴/(32 K₄)
+        line = stable_step((0.5,), hyperdiffusivity=0.3)
+        assert_matches_scipy(line, 0.5**4 / (8 * 0.3), rtol=1e-14)
+        square = stable_step((0.5, 0.5), hyperdiffusivity=0.3)
+        assert_matches_scipy(square, 0.5**4 / (32 * 0.3), rtol=1e-14)
+
+    def test_the_three_rates_add(self) -> None:
+        # 1/0.5 + 2 · 0.1/0.25 + 8 · 0.01/0.0625 = 2 + 0.8 + 1.28
+        bound = stable_step(
+            (0.5,), speed=(1.0,), diffusivity=(0.1,), hyperdiffusivity=0.01
+        )
+        assert_matches_scipy(bound, 1.0 / 4.08, rtol=1e-14)
+
+    @pytest.mark.parametrize(("fraction", "grows"), [(0.99, False), (1.01, True)])
+    def test_forward_euler_on_the_two_grid_wave(
+        self, fraction: float, grows: bool
+    ) -> None:
+        # ∂ₜq = −K₄ ∂ₓ⁴q on 16 periodic points, from q = (−1)ⁱ
+        spacing, coefficient = 0.5, 0.3
+        step = fraction * float(stable_step((spacing,), hyperdiffusivity=coefficient))
+        wave = (-1.0) ** np.arange(16)
+
+        def second_difference(q: np.ndarray) -> np.ndarray:
+            return (np.roll(q, 1) - 2.0 * q + np.roll(q, -1)) / spacing**2
+
+        q = wave
+        for _ in range(50):
+            q = q - step * coefficient * second_difference(second_difference(q))
+        assert (np.abs(q).max() > 1.0) == grows
+
+    def test_traces_and_differentiates(self) -> None:
+        def bound(coefficient: jax.Array) -> jax.Array:
+            return stable_step(
+                (0.5, 2.0), speed=(1.0, 0.0), hyperdiffusivity=coefficient
+            )
+
+        coefficient = jnp.asarray(0.3)
+        assert_matches_scipy(
+            jax.jit(bound)(coefficient), bound(coefficient), rtol=1e-15
+        )
+        assert_grad_matches_fd(bound, coefficient)
+
+    def test_a_tiny_float32_spacing_without_it_keeps_the_advective_bound(self) -> None:
+        # (1/Δx²)² overflows float32 below Δx ≈ 2e-10
+        bound = stable_step(jnp.array([1e-10], dtype=jnp.float32), speed=(1.0,))
+        assert_matches_scipy(bound, 1e-10, rtol=1e-6)
+
+    def test_rejects_a_negative_or_vector_coefficient(self) -> None:
+        with pytest.raises(
+            ix.ValidationError, match="'hyperdiffusivity' must be a fin"
+        ):
+            stable_step((1.0,), hyperdiffusivity=-1.0)
+        with pytest.raises(
+            ix.ValidationError, match="'hyperdiffusivity' must be a sca"
+        ):
+            stable_step((1.0, 1.0), hyperdiffusivity=np.ones(2))
+        with pytest.raises(Exception, match="stable_step: 'hyperdiffusivity'"):
+            jax.jit(lambda k: stable_step((1.0,), hyperdiffusivity=k))(jnp.array(-1.0))
+
+
 class TestImexSolver:
     @pytest.mark.slow
     def test_stiff_diffusion_matches_the_matrix_exponential(self) -> None:
