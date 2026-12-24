@@ -80,6 +80,7 @@ nav:
   - Green's functions: green.md
   - Rules: rule.md
   - Scans: scan.md
+  - Special functions: special.md
   - Type aliases: typing.md
   - Exceptions: exceptions.md
 

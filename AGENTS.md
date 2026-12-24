@@ -24,6 +24,7 @@ It is one package, `src/integrix/`. Logic lives in `integrix._src.<area>`, and e
 | `expect` | Monte Carlo, randomised quasi-Monte Carlo and importance-sampling expectations | Wave 4 (#27) |
 | `operator` | integral operators: a kernel summed against a rule at any targets, its adjoints and FFT form; Fredholm equations of the second kind; Volterra operators | geostack#372 (#135, #137, #138) |
 | `green` | free-space Green's kernels (Poisson, screened Poisson, heat) with cell averages, and `green_operator` | geostack#372 (#136) |
+| `special` | special functions defined by an integral: `exprel`, (eˣ − 1)/x | geostack#326 (#111) |
 
 ### Boundaries
 

@@ -24,6 +24,7 @@ The [capability index](capabilities.md) lists every public name on one page, wit
 | [Integral operators](operator.md) | `IntegralOperator` and `convolution`: a kernel summed against a rule at any targets, with its adjoints and a lineax view; `solve_second_kind` for Fredholm equations of the second kind; `VolterraOperator` and `causal_quadrature` for causal operators |
 | [Rules](rule.md) | `Integral`, `integrate`, `weighted_mean`: weights against samples over any axes (Wave 0) |
 | [Scans](scan.md) | `cumulative`: running integrals, forward and reverse, by associative scan (Wave 0) |
+| [Special functions](special.md) | `exprel`: (eˣ − 1)/x = ∫₀¹ e^{xs} ds, stable near x = 0 and with a finite gradient there |
 | [Type aliases](typing.md) | `Axes`, `RuleLike` |
 | [Exceptions](exceptions.md) | `IntegrixError`, `ValidationError`, `ConvergenceError` |
 

@@ -46,6 +46,7 @@ Each foundation brings a rule. Breaking one runs fine on your example and fails 
 | `jax.checkpoint` blocks over a `lax.scan`, a long rollout that runs out of memory in reverse mode | `integrix.adjoint.checkpointed_scan`, or `ix.march.run(..., adjoint=Checkpointed(every=k))` |
 | Time in a state's float precision | `state_time_dtype` (`integrix._src.march._loop`) |
 | `diffrax.KenCarp3()` on a large field, a CFL or diffusive step bound | `integrix.march.imex_solver` and `imex_stepsize_controller` (matrix-free Newton–GMRES), `stable_step` |
+| `jnp.expm1(x) / x`, a series for (eˣ − 1)/x near 0 | `integrix.special.exprel` |
 | `x.T`, `x.reshape(...)`, `x[:, None]`, `jnp.sum(x, axis=…)` | `einx.rearrange`, `einx.sum` and friends |
 
 ## The contracts
