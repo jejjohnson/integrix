@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.19](https://github.com/jejjohnson/integrix/compare/v0.0.18...v0.0.19) (2026-12-24)
+
+
+### Features
+
+* **march:** stable_step takes a biharmonic diffusivity ([#170](https://github.com/jejjohnson/integrix/issues/170)) ([54825b4](https://github.com/jejjohnson/integrix/commit/54825b4f2031177be11f694021939b71e37f9b4d)), refs [#113](https://github.com/jejjohnson/integrix/issues/113)
+* **special:** add exprel, the stable (eˣ − 1)/x ([#168](https://github.com/jejjohnson/integrix/issues/168)) ([7519788](https://github.com/jejjohnson/integrix/commit/7519788d5af233429a31104adf63b60c94ecf651)), refs [#111](https://github.com/jejjohnson/integrix/issues/111)
+
 ## [0.0.18](https://github.com/jejjohnson/integrix/compare/v0.0.17...v0.0.18) (2026-12-05)
 
 
