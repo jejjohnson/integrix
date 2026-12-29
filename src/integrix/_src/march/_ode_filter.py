@@ -41,6 +41,16 @@ _FORM_LINEARISATIONS = {
 }
 
 
+def _sqrt(x: Float[Array, "*dims"]) -> Float[Array, "*dims"]:
+    """√x with gradient 0, not infinite, at x = 0.
+
+    A field that is zero along the solution leaves no residual, so σ̂² = 0
+    exactly; √ alone would turn its gradient into 0 · ∞ = NaN.
+    """
+    positive = x > 0
+    return jnp.where(positive, jnp.sqrt(jnp.where(positive, x, 1.0)), 0.0 * x)
+
+
 class ODEFilterState(eqx.Module):
     """The Gaussian over ξ = [x; ẋ; …; x⁽q⁾] at one step, or at every step.
 
@@ -501,7 +511,7 @@ class ODEFilter(AbstractStepper):
             ).value
             # σ̂_k² = ((k − 1) σ̂_k−1² + rᵀ S⁻¹ r / D_x) / k
             total = y.output_scale**2 * y.num_steps + whitened @ whitened / dim
-            output_scale = jnp.sqrt(total / num_steps)
+            output_scale = _sqrt(total / num_steps)
 
         return ODEFilterState(
             mean=scale * mean,
@@ -626,7 +636,7 @@ class ODEFilter(AbstractStepper):
                 quadratic = jnp.mean(quadratic)
             # σ̂_k² = ((k − 1) σ̂_k−1² + rᵀ S⁻¹ r / D_x) / k, per dimension if blockdiag
             total = y.output_scale**2 * y.num_steps + quadratic
-            output_scale = jnp.sqrt(total / num_steps)
+            output_scale = _sqrt(total / num_steps)
 
         return ODEFilterState(
             mean=einx.multiply("k d, k -> (k d)", mean, scale),

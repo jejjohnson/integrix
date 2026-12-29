@@ -437,6 +437,24 @@ def test_jit_and_grad_through_args(strategy):
     assert_grad_matches_fd(jax.jit(final_mean), rate, rtol=1e-6)
 
 
+@pytest.mark.parametrize("covariance", ["dense", "isotropic", "blockdiag"])
+def test_gradient_is_finite_where_the_residual_is_zero(covariance):
+    """ẋ = −a x from x₀ = 0 stays at 0 and leaves no residual, so σ̂ = 0."""
+    linearisation = "ek1" if covariance == "dense" else "ek0"
+    solver = ODEFilter(
+        num_derivatives=2, covariance=covariance, linearisation=linearisation
+    )
+
+    def loss(rate, x0):
+        posterior = _posterior(solver, lambda t, x, a: -a * x, x0, 0.1, 3, args=rate)
+        return jnp.sum(posterior.mean) + jnp.sum(posterior.std)
+
+    x0 = jnp.zeros(2)
+    d_rate, d_x0 = jax.jit(jax.grad(loss, argnums=(0, 1)))(jnp.asarray(0.7), x0)
+    assert float(d_rate) == 0.0
+    assert bool(jnp.all(jnp.isfinite(d_x0)))
+
+
 @pytest.mark.slow
 def test_float32_stays_float32():
     solver = ODEFilter(num_derivatives=2)
