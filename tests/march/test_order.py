@@ -165,3 +165,26 @@ class TestAdvection:
             for step in (0.02, 0.01, 0.005, 0.0025)
         }
         assert_order(errors, 2)
+
+
+def test_rk3ssp_is_third_order_between_steps():
+    """Saved values inside a step keep the order of those at its end.
+
+    A cubic that read the last stage, at t + h/2, as the slope at t + h was of
+    order 2 there.
+    """
+    times = jnp.linspace(0.0, END_TIME, 31)
+
+    def error(step: float) -> float:
+        solution = dfx.diffeqsolve(
+            dfx.ODETerm(lambda t, y, args: DECAY_RATE * y),
+            RK3SSP(),
+            t0=0.0,
+            t1=END_TIME,
+            dt0=step,
+            y0=jnp.array(1.0),
+            saveat=dfx.SaveAt(ts=times),
+        )
+        return float(jnp.max(jnp.abs(solution.ys - jnp.exp(DECAY_RATE * times))))
+
+    assert_order({h: error(h) for h in (0.04, 0.02, 0.01, 0.005)}, 3, slack=0.15)

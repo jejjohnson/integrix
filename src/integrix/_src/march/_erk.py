@@ -140,13 +140,31 @@ class RK2Heun(dfx.AbstractERK):
         return 2
 
 
+def _quadratic_from_k(
+    *, t0: jax.Array | float, t1: jax.Array | float, y0: PyTree, y1: PyTree, k: PyTree
+) -> dfx.ThirdOrderHermitePolynomialInterpolation:
+    """The parabola through y₀, with the slope k₁ there, and y₁.
+
+    For a scheme of order 3 whose last stage is not at t₁, where a cubic would
+    read kₛ as the slope: that lowers the values between steps to order 2, and
+    this keeps order 3 with no further call of F.
+    """
+    k0 = jax.tree.map(lambda stages: stages[0], k)
+    # the cubic Hermite with the parabola's slope at t₁, 2 (y₁ − y₀) − k₁
+    k1 = jax.tree.map(lambda a, b, slope: 2.0 * (b - a) - slope, y0, y1, k0)
+    return dfx.ThirdOrderHermitePolynomialInterpolation(
+        t0=t0, t1=t1, y0=y0, y1=y1, k0=k0, k1=k1
+    )
+
+
 class RK3SSP(dfx.AbstractERK):
     """Third-order strong-stability-preserving Runge–Kutta (Shu–Osher).
 
     Order 3, three stages, SSP coefficient C = 1 (optimal): it keeps the
     monotonicity, positivity and TVD properties of forward Euler within the
     same CFL limit. The embedded second-order solution is Heun on the first
-    two stages (b̂ = [½, ½, 0]), so adaptive controllers work.
+    two stages (b̂ = [½, ½, 0]), so adaptive controllers work. Values between
+    steps (``SaveAt(ts=...)``, dense output) are of order 3 too.
 
     Butcher tableau: c = (0, 1, ½), a₂₁ = 1, a₃₁ = a₃₂ = ¼, b = (⅙, ⅙, ⅔).
 
@@ -165,9 +183,7 @@ class RK3SSP(dfx.AbstractERK):
             np.array([0.25, 0.25]),
         ),
     )
-    interpolation_cls: ClassVar[Any] = (
-        dfx.ThirdOrderHermitePolynomialInterpolation.from_k
-    )
+    interpolation_cls: ClassVar[Any] = staticmethod(_quadratic_from_k)
 
     def order(self, terms):
         return 3

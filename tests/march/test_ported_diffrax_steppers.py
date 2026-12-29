@@ -283,13 +283,13 @@ class TestDiffeqsolveProtocol:
             saveat=dfx.SaveAt(ts=jnp.linspace(0.0, 1.0, 4)),
         )
         # dt = 0.1, saved times between steps: ~3x the measured relative error
-        # (Euler 5.2e-2, Heun / SSP_RK2 1.8e-3, RK3SSP 7.2e-4 from the cubic
-        # Hermite dense output, RK4 1e-6, SSP_RK104 2e-7)
+        # (Euler 5.2e-2, Heun / SSP_RK2 1.8e-3, RK3SSP 4.5e-5 from its
+        # parabola, RK4 1e-6, SSP_RK104 2e-7)
         rtol = {
             ForwardEulerDfx: 0.15,
             RK2Heun: 5e-3,
             SSP_RK2: 5e-3,
-            RK3SSP: 2e-3,
+            RK3SSP: 2e-4,
             RK4Classic: 3e-6,
             SSP_RK104: 1e-6,
         }[solver_cls]
