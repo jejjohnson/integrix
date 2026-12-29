@@ -35,6 +35,7 @@ Each foundation brings a rule. Breaking one runs fine on your example and fails 
 | A long sum written left to right | `pairwise_sum` (`integrix._src.rule._pairwise`) |
 | `cumulative_trapezoid`, a `cumsum` of trapezoid increments, optical depth from the top | `integrix.scan.cumulative` (with `reverse=True` from the far end) |
 | Moving axes first, flattening node axes, normalising `axis` | `normalise_axes`, `nodes_first`, `move_first`, `move_back` (`integrix._src._axes`) |
+| A square root whose argument can be zero under `grad` | `safe_sqrt` (`integrix._src._sqrt`) |
 | A class with `nodes` and `weights` to pass a rule in | `RuleLike` (`integrix._typing`), which functax's `Rule` satisfies structurally |
 | A new exception for bad input | `ValidationError` |
 | `jnp.linalg.solve`, `jnp.linalg.inv`, a hand-rolled Newton or CG | lineax, optimistix or gaussx |

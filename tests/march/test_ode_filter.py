@@ -452,7 +452,15 @@ def test_gradient_is_finite_where_the_residual_is_zero(covariance):
     x0 = jnp.zeros(2)
     d_rate, d_x0 = jax.jit(jax.grad(loss, argnums=(0, 1)))(jnp.asarray(0.7), x0)
     assert float(d_rate) == 0.0
-    assert bool(jnp.all(jnp.isfinite(d_x0)))
+
+    # The mean is linear in x₀, so its gradient is that at any other x₀ too; the
+    # spread takes the zero subgradient of √ at σ̂² = 0.
+    def mean_sum(x0):
+        posterior = _posterior(solver, lambda t, x, a: -a * x, x0, 0.1, 3, args=0.7)
+        return jnp.sum(posterior.mean)
+
+    want = jax.jit(jax.grad(mean_sum))(jnp.ones(2))
+    np.testing.assert_allclose(d_x0, want, rtol=1e-5)
 
 
 @pytest.mark.slow
