@@ -725,7 +725,7 @@ A dot is a derivative in time, $\dot{\vect{x}} = \mathrm{d} \vect{x} / \mathrm{d
 - When the fast part is linear: $(\mat{I} - h \mat{L}) \vect{x}_{k+1} = \vect{x}_k + h f_\text{E}(\vect{x}_k)$, one solve and no iteration
 - Small steps inside a big one: $M$ steps of $h / M$ for the fast waves, for each step $h$ of the currents
 
-**Under the hood.** `Kvaerno5` and `KenCarp4` in diffrax build the Jacobian, which is fine for a handful of unknowns. `march.imex_solver` runs the same solve with GMRES, from products with the Jacobian, and `march.split_explicit_step` does the small steps.
+**Under the hood.** `Kvaerno5` in diffrax and `march.imex_solver(matrix_free=False)` build the Jacobian, which is fine for a handful of unknowns. By default `march.imex_solver` runs the solve with GMRES, from products with the Jacobian, and `march.split_explicit_step` does the small steps.
 
 **Derivations.** integrix: [marches](../theory/07_marches.md). gaussx: [the linear-algebra series](https://jejjohnson.github.io/gaussx/tutorials/), for the solve.
 

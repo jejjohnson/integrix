@@ -174,11 +174,11 @@ current).
 | `IMEX_SSP2` | class | IMEX-SSP2(2,2,2) for a `diffrax.MultiTerm` of an explicit and an implicit term. |
 | `imex_ssp2_step` | function | One IMEX-SSP2(2,2,2) step, with the caller's implicit solve. |
 
-### A matrix-free IMEX solver, its step-size control, and the explicit CFL bound. (`integrix._src.march._imex_control`)
+### An IMEX solver, its step-size control, and the explicit CFL bound. (`integrix._src.march._imex_control`)
 
 | Name | Kind | What it does |
 |---|---|---|
-| `imex_solver` | function | A ``KenCarp3`` IMEX solver whose implicit stage is matrix-free. |
+| `imex_solver` | function | A Kennedy–Carpenter IMEX solver with a root finder that accepts its first stage. |
 | `imex_stepsize_controller` | function | An adaptive PID step-size controller for an IMEX solve. |
 | `stable_step` | function | The largest stable forward-Euler step for advection and diffusion together. |
 

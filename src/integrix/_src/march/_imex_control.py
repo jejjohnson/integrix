@@ -1,4 +1,4 @@
-"""A matrix-free IMEX solver, its step-size control, and the explicit CFL bound.
+"""An IMEX solver, its step-size control, and the explicit CFL bound.
 
 Moved from sesmax-core (``sesmax_core/_src/solvers.py`` at sesmax
 ``f08f59d``, itself copied from somax), which keeps its model terms. The
@@ -31,13 +31,19 @@ __all__ = [
 ]
 
 
+# Kennedy–Carpenter's IMEX pairs, by order
+_KENCARP = {3: dfx.KenCarp3, 4: dfx.KenCarp4, 5: dfx.KenCarp5}
+
+
 def imex_solver(
     *,
     rtol: float = 1e-4,
     atol: float = 1e-6,
     gmres_restart: int = 20,
-) -> dfx.KenCarp3:
-    """A ``KenCarp3`` IMEX solver whose implicit stage is matrix-free.
+    order: int = 3,
+    matrix_free: bool = True,
+) -> dfx.KenCarp3 | dfx.KenCarp4 | dfx.KenCarp5:
+    """A Kennedy–Carpenter IMEX solver with a root finder that accepts its first stage.
 
     For y′ = F_E(y) + F_I(y) with F_I stiff, each implicit stage solves
     (I − hγ J_I) Δ = r by Newton (optimistix) with a GMRES inner solve
@@ -45,16 +51,36 @@ def imex_solver(
     O(N²) dense Jacobian of diffrax's default root finder, which runs out of
     memory on a 256 × 256 field. Pair it with `imex_stepsize_controller`
     carrying the same tolerances: a fixed step cannot reject a step whose
-    Newton solve failed.
+    Newton solve failed. For a handful of unknowns, ``matrix_free=False``
+    forms J_I at every stage and solves directly, which is faster.
+
+    Both choices also avoid a fault of diffrax's default root finder,
+    ``diffrax.KenCarp3()`` up to at least diffrax 0.7.2. The first stage of
+    these schemes is explicit (γ = 0), so its solve starts at the answer and
+    each update is rounding error. `diffrax.VeryChord` looks for a shrinking
+    update, finds none, and rejects the step; the controller then cuts h, for
+    a hundred times more steps than the error needs.
+
+    Keep ``atol`` above the rounding error of y′, about ε |y′| with ε the
+    machine epsilon: Newton stops on a residual below ``atol`` alone. In
+    float32 (ε ≈ 1e-7) a state of size 300 with ``atol=1e-7`` rejects most of
+    its steps for this reason, so scale ``atol`` with the state.
 
     Args:
         rtol: Relative tolerance of the Newton solve (and of GMRES).
         atol: Absolute tolerance of the Newton solve (and of GMRES).
-        gmres_restart: The Krylov subspace size before GMRES restarts.
+        gmres_restart: The Krylov subspace size before GMRES restarts; unused
+            with ``matrix_free=False``.
+        order: The order of the scheme: 3, 4 or 5. A higher one takes fewer,
+            dearer steps, and pays off at tight tolerances.
+        matrix_free: Solve with products J_I v (GMRES) rather than a dense J_I.
 
     Returns:
-        A `diffrax.KenCarp3` for a `diffrax.MultiTerm` of an explicit and an
-        implicit term.
+        A `diffrax.KenCarp3`, `diffrax.KenCarp4` or `diffrax.KenCarp5` for a
+        `diffrax.MultiTerm` of an explicit and an implicit term.
+
+    Raises:
+        ValidationError: If ``order`` is not 3, 4 or 5.
 
     Examples:
         >>> import diffrax as dfx
@@ -74,13 +100,25 @@ def imex_solver(
         ... )
         >>> bool(jnp.allclose(solution.ys[0], jnp.exp(-51.0), atol=1e-5))
         True
+
+        Fourth order with a dense Jacobian, for a few unknowns:
+
+        >>> solver = imex_solver(rtol=1e-5, atol=1e-7, order=4, matrix_free=False)
+        >>> type(solver).__name__, type(solver.root_finder).__name__
+        ('KenCarp4', 'Chord')
     """
-    root_finder = optx.Newton(
-        rtol=rtol,
-        atol=atol,
-        linear_solver=lx.GMRES(rtol=rtol, atol=atol, restart=gmres_restart),
-    )
-    return dfx.KenCarp3(root_finder=root_finder)
+    if order not in _KENCARP:
+        raise ValidationError(f"imex_solver: 'order' must be 3, 4 or 5, got {order}")
+    if matrix_free:
+        root_finder = optx.Newton(
+            rtol=rtol,
+            atol=atol,
+            linear_solver=lx.GMRES(rtol=rtol, atol=atol, restart=gmres_restart),
+        )
+    else:
+        # not dfx.VeryChord, which rejects the explicit first stage
+        root_finder = optx.Chord(rtol=rtol, atol=atol)
+    return _KENCARP[order](root_finder=root_finder)
 
 
 def imex_stepsize_controller(
