@@ -22,6 +22,7 @@ from functax.quad import gauss_legendre, sphere_gauss_legendre
 from jax.core import Tracer
 from jaxtyping import Array, Float
 
+from integrix._src._sqrt import safe_sqrt
 from integrix._src.expect._expectation import Expectation
 from integrix._src.expect._kernel_expectations import AnalyticalPsiStatistics
 from integrix._src.expect._measures import Box, Empirical, Sphere, WeightedBox
@@ -115,23 +116,6 @@ class _Chart(NamedTuple):
     to_points: Callable[[Array], Array]
     density: Callable[[Array], Array]
     to_chart: Callable[[Array], Array]
-
-
-def _safe_sqrt(squared: Float[Array, ""]) -> Float[Array, ""]:
-    """√max(s, 0) with a zero gradient where s ≤ 0.
-
-    The plain square root has an infinite derivative at zero, so an error
-    that is exactly zero (a rule that matches an empirical measure) would
-    give a NaN gradient; the inactive branch takes √1 instead.
-
-    Args:
-        squared: The squared error s, which round-off can make negative.
-
-    Returns:
-        The error √s where s > 0, and 0 elsewhere.
-    """
-    positive = squared > 0.0
-    return jnp.where(positive, jnp.sqrt(jnp.where(positive, squared, 1.0)), 0.0)
 
 
 def _gram(
@@ -714,7 +698,7 @@ def bayes_quad(
     variance = posterior_cov.as_matrix()[0, 0]
     return Expectation(
         value=posterior_mean[0],
-        standard_error=_safe_sqrt(variance),
+        standard_error=safe_sqrt(variance),
         n_samples=count,
     )
 
@@ -776,4 +760,4 @@ def rule_error(
     # 2 wᵀ z
     cross = 2.0 * einx.dot("node, node ->", weights, means)
     squared = prior_variance - cross + quadratic
-    return _safe_sqrt(squared)
+    return safe_sqrt(squared)

@@ -21,6 +21,7 @@ import jax.numpy as jnp
 import lineax as lx
 from jaxtyping import Array, Float, Int, ScalarLike
 
+from integrix._src._sqrt import safe_sqrt
 from integrix._src.march._loop import AbstractStepper
 from integrix._src.march._taylor import taylor_coefficients
 from integrix.exceptions import ValidationError
@@ -501,7 +502,7 @@ class ODEFilter(AbstractStepper):
             ).value
             # σ̂_k² = ((k − 1) σ̂_k−1² + rᵀ S⁻¹ r / D_x) / k
             total = y.output_scale**2 * y.num_steps + whitened @ whitened / dim
-            output_scale = jnp.sqrt(total / num_steps)
+            output_scale = safe_sqrt(total / num_steps)
 
         return ODEFilterState(
             mean=scale * mean,
@@ -626,7 +627,7 @@ class ODEFilter(AbstractStepper):
                 quadratic = jnp.mean(quadratic)
             # σ̂_k² = ((k − 1) σ̂_k−1² + rᵀ S⁻¹ r / D_x) / k, per dimension if blockdiag
             total = y.output_scale**2 * y.num_steps + quadratic
-            output_scale = jnp.sqrt(total / num_steps)
+            output_scale = safe_sqrt(total / num_steps)
 
         return ODEFilterState(
             mean=einx.multiply("k d, k -> (k d)", mean, scale),
