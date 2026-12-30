@@ -46,7 +46,7 @@ Each foundation brings a rule. Breaking one runs fine on your example and fails 
 | `jax.lax.stop_gradient` on a scan carry before the last k steps, mapping a pipekit adjoint spec to diffrax | `integrix.adjoint.truncated_scan` / `Truncated`, `to_diffrax_adjoint` |
 | `jax.checkpoint` blocks over a `lax.scan`, a long rollout that runs out of memory in reverse mode | `integrix.adjoint.checkpointed_scan`, or `ix.march.run(..., adjoint=Checkpointed(every=k))` |
 | Time in a state's float precision | `state_time_dtype` (`integrix._src.march._loop`) |
-| `diffrax.KenCarp3()` on a large field, a CFL or diffusive step bound | `integrix.march.imex_solver` and `imex_stepsize_controller` (matrix-free Newton–GMRES), `stable_step` |
+| `diffrax.KenCarp3()`, `KenCarp4()` or `KenCarp5()` (the default root finder rejects most steps), a CFL or diffusive step bound | `integrix.march.imex_solver` and `imex_stepsize_controller` (matrix-free Newton–GMRES, or dense with `matrix_free=False`), `stable_step` |
 | `jnp.expm1(x) / x`, a series for (eˣ − 1)/x near 0 | `integrix.special.exprel` |
 | `x.T`, `x.reshape(...)`, `x[:, None]`, `jnp.sum(x, axis=…)` | `einx.rearrange`, `einx.sum` and friends |
 

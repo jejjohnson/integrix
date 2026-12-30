@@ -203,3 +203,45 @@ class TestImexSolver:
         y = run(imex_solver(rtol=1e-10, atol=1e-12), terms, 0.0, jnp.ones(3), 0.01, 100)
         # KenCarp3 at h = 0.01 on y′ = −6y: third order, error well under 1e-5
         assert_matches_scipy(y, np.full(3, math.exp(-6.0)), rtol=1e-4)
+
+
+class TestImexSolverStepCount:
+    """The explicit first stage must not make the root finder reject steps."""
+
+    @staticmethod
+    def solve(solver: dfx.AbstractSolver, dtype: jnp.dtype) -> dfx.Solution:
+        # y′ = −½ y − ½ y, split into two equal halves
+        half = dfx.ODETerm(lambda t, y, args: -0.5 * y)
+        # diffeqsolve promotes the state to the dtype of the times
+        start, end, first_step = (jnp.asarray(t, dtype) for t in (0.0, 5.0, 0.01))
+        return dfx.diffeqsolve(
+            dfx.MultiTerm(half, half),
+            solver,
+            start,
+            end,
+            first_step,
+            jnp.array([1.0, 2.0], dtype=dtype),
+            stepsize_controller=imex_stepsize_controller(rtol=1e-5, atol=1e-7),
+            max_steps=100_000,
+        )
+
+    @pytest.mark.parametrize("dtype", [jnp.float32, jnp.float64])
+    @pytest.mark.parametrize("matrix_free", [True, False])
+    @pytest.mark.parametrize("order", [3, 4, 5])
+    def test_a_smooth_decay_rejects_no_step(
+        self, order: int, matrix_free: bool, dtype: jnp.dtype
+    ) -> None:
+        solver = imex_solver(rtol=1e-5, atol=1e-7, order=order, matrix_free=matrix_free)
+        solution = self.solve(solver, dtype)
+        assert solution.ys.dtype == dtype
+        # orders 3, 4 and 5 take 41, 16 and 10 steps; diffrax's default, thousands
+        assert int(solution.stats["num_steps"]) < 60
+        assert int(solution.stats["num_rejected_steps"]) == 0
+        # the controller bounds the error per step, not at the end: ten times rtol
+        # covers the sum of the steps' errors
+        exact = jnp.array([1.0, 2.0]) * math.exp(-5.0)
+        assert_matches_scipy(solution.ys[-1], exact, rtol=0.0, atol=1e-5)
+
+    def test_rejects_an_order_kencarp_does_not_have(self) -> None:
+        with pytest.raises(ix.ValidationError, match="'order' must be 3, 4 or 5"):
+            imex_solver(order=2)
