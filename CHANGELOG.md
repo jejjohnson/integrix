@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.0.20](https://github.com/jejjohnson/integrix/compare/v0.0.19...v0.0.20) (2026-12-30)
+
+
+### Features
+
+* **march:** add order and matrix_free to imex_solver ([#175](https://github.com/jejjohnson/integrix/issues/175)) ([55aa4bb](https://github.com/jejjohnson/integrix/commit/55aa4bb16b9d0234eea94039b95e0bd71e70df52))
+
+
+### Bug Fixes
+
+* **march:** keep the ode filter's gradient finite where the residual is zero ([#172](https://github.com/jejjohnson/integrix/issues/172)) ([5c33ede](https://github.com/jejjohnson/integrix/commit/5c33edea75b9717f981d558c74d8e2c89a9769ac))
+* **march:** third-order values between steps for RK3SSP ([#174](https://github.com/jejjohnson/integrix/issues/174)) ([8430983](https://github.com/jejjohnson/integrix/commit/8430983a201320f1de1ed2d7baf2da4d75770019))
+
 ## [0.0.19](https://github.com/jejjohnson/integrix/compare/v0.0.18...v0.0.19) (2026-12-24)
 
 
